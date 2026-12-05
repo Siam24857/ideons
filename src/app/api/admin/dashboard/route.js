@@ -8,10 +8,10 @@ import { ORDER_STATUS_LIST, PAYMENT_STATUS_LIST } from "@/lib/constants";
  * Real statistics computed from MongoDB.
  *
  * Revenue rules:
- *  - `paidRevenue`   counts only orders whose payment status is "paid"
- *                    (i.e. captured online payments).
+ *  - `paidRevenue` counts only orders whose payment status is "paid" (gateway)
+ *    or "successful" (manually verified bKash QR).
  *  - `codCollectible` reports Cash on Delivery totals separately - COD money
- *                    is NOT counted as revenue until it is collected.
+ *    is NOT counted as revenue until it is collected.
  *  - failed / unpaid online transactions are never counted.
  */
 export const GET = handleApi(async () => {
@@ -49,7 +49,7 @@ export const GET = handleApi(async () => {
       .toArray(),
     orders
       .aggregate([
-        { $match: { paymentStatus: "paid" } },
+        { $match: { paymentStatus: { $in: ["paid", "successful"] } } },
         { $group: { _id: null, total: { $sum: "$total" }, count: { $sum: 1 } } },
       ])
       .toArray(),
@@ -87,8 +87,10 @@ export const GET = handleApi(async () => {
   const codCount = countMethod("cod");
   const stripeCount = countMethod("stripe");
   const jonotaCount = countMethod("jonota_pay");
-  const onlineCount = stripeCount + jonotaCount;
+  const bkashCount = countMethod("bkash");
+  const onlineCount = stripeCount + jonotaCount + bkashCount;
   const paidCount = countStatus("paid");
+  const successfulCount = countStatus("successful");
   const pendingPaymentCount = countStatus("pending");
   const failedPaymentCount = countStatus("failed");
 
@@ -110,8 +112,9 @@ export const GET = handleApi(async () => {
       codOrderCount: codCount,
       stripeOrderCount: stripeCount,
       jonotaOrderCount: jonotaCount,
+      bkashOrderCount: bkashCount,
       onlineOrderCount: onlineCount,
-      paidOrderCount: paidCount,
+      paidOrderCount: paidCount + successfulCount,
       pendingPaymentCount,
       failedPaymentCount,
       lowStockCount: lowStock.length,

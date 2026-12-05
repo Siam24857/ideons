@@ -4,14 +4,20 @@ import { getOwnOrder, getAnyOrder } from "@/lib/orders";
 import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/format";
-import { StatusBadge, PaymentBadge, MethodBadge } from "@/components/ui/Badge";
+import {
+  StatusBadge,
+  PaymentBadge,
+  MethodBadge,
+  VerificationBadge,
+} from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Buttons";
-import { ORDER_STATUS } from "@/lib/constants";
+import { ORDER_STATUS, PAYMENT_METHOD, VERIFICATION_STATUS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-export default async function OrderDetailsPage({ params }) {
+export default async function OrderDetailsPage({ params, searchParams }) {
   const { id } = await params;
+  const query = (await searchParams) || {};
 
   const session = await getSession();
   const user = session?.user ?? null;
@@ -39,6 +45,29 @@ export default async function OrderDetailsPage({ params }) {
     order.paymentStatus !== "refunded" &&
     order.orderStatus !== ORDER_STATUS.CANCELLED;
 
+  const isBkash = order.paymentMethod === PAYMENT_METHOD.BKASH;
+  const verificationStatus =
+    order.verificationStatus ||
+    (isBkash && order.transactionId ? VERIFICATION_STATUS.PENDING : null);
+  const bKashApproved =
+    verificationStatus === VERIFICATION_STATUS.APPROVED ||
+    order.paymentStatus === "successful";
+  const bKashRejected =
+    verificationStatus === VERIFICATION_STATUS.REJECTED ||
+    order.paymentStatus === "rejected";
+  const bKashPendingSubmission =
+    isBkash &&
+    !order.transactionId &&
+    order.paymentStatus === "pending" &&
+    order.orderStatus !== ORDER_STATUS.CANCELLED;
+  const showSubmissionConfirmation =
+    isBkash &&
+    query?.payment === "submitted" &&
+    Boolean(order.transactionId) &&
+    verificationStatus === VERIFICATION_STATUS.PENDING &&
+    !bKashApproved &&
+    !bKashRejected;
+
   return (
     <div className="min-h-screen bg-navy-50 py-8">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
@@ -52,6 +81,141 @@ export default async function OrderDetailsPage({ params }) {
           <span className="text-xs text-navy-400">/</span>
           <h1 className="text-sm font-medium text-navy-950">Order #{order.orderNumber}</h1>
         </nav>
+
+        {showSubmissionConfirmation && (
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-lg font-bold text-white">
+                ✓
+              </span>
+              <div>
+                <h2 className="text-xl font-bold text-navy-950 sm:text-2xl">
+                  Your Payment Has Been Submitted Successfully!
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-navy-700">
+                  Thank you for your payment submission. Your transaction is currently
+                  awaiting verification by our admin team.
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-navy-700">
+                  আপনার পেমেন্টের তথ্য সফলভাবে জমা হয়েছে। আমাদের অ্যাডমিন টিম আপনার পেমেন্ট
+                  যাচাই করছে। যাচাই সম্পন্ন হলে আপনাকে জানানো হবে।
+                </p>
+              </div>
+            </div>
+
+            <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-amber-200 bg-white/80 p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+                  Order ID
+                </dt>
+                <dd className="mt-1 break-all font-mono text-sm font-semibold text-navy-950">
+                  {order.orderNumber}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-white/80 p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+                  Transaction ID
+                </dt>
+                <dd className="mt-1 break-all font-mono text-sm font-semibold text-navy-950">
+                  {order.transactionId || "-"}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-white/80 p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+                  Payment amount
+                </dt>
+                <dd className="mt-1 text-sm font-bold text-navy-950">
+                  {formatMoney(order.total, order.currencySymbol)}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-white/80 p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+                  Payment method
+                </dt>
+                <dd className="mt-1 text-sm font-semibold text-navy-950">bKash</dd>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-white/80 p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+                  Sender mobile number
+                </dt>
+                <dd className="mt-1 text-sm font-semibold text-navy-950">
+                  {order.bkashSenderNumber || "-"}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-white/80 p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+                  Payment status
+                </dt>
+                <dd className="mt-1">
+                  <VerificationBadge status={verificationStatus || "pending"} />
+                </dd>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-white/80 p-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+                  Order status
+                </dt>
+                <dd className="mt-1">
+                  <StatusBadge status={order.orderStatus} />
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
+
+        {isBkash && !showSubmissionConfirmation && (
+          <div
+            className={`mb-6 rounded-xl border p-5 ${
+              bKashApproved
+                ? "border-emerald-200 bg-emerald-50"
+                : bKashRejected
+                  ? "border-rose-200 bg-rose-50"
+                  : "border-amber-200 bg-amber-50"
+            }`}
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-navy-950">
+                  {bKashApproved
+                    ? "Your payment has been verified successfully."
+                    : bKashRejected
+                      ? "Your payment could not be verified. Please contact customer support."
+                      : order.transactionId
+                        ? "Your payment is waiting for admin verification."
+                        : "Your bKash payment is not complete yet."}
+                </p>
+                <p className="mt-1 text-xs text-navy-600">
+                  {bKashApproved
+                    ? "Your order is confirmed and will be prepared for delivery."
+                    : bKashRejected
+                      ? order.rejectionReason ||
+                        "Please contact our support team with your order number and transaction ID."
+                      : order.transactionId
+                        ? "We will update this page as soon as our admin team verifies the transaction."
+                        : "Scan the merchant QR code, send the exact amount and submit your transaction details."}
+                </p>
+                {bKashRejected && (
+                  <p className="mt-1 text-xs text-rose-700">
+                    আপনার পেমেন্ট যাচাই করা যায়নি। অনুগ্রহ করে কাস্টমার সাপোর্টের সাথে যোগাযোগ করুন।
+                  </p>
+                )}
+              </div>
+              {bKashPendingSubmission ? (
+                <LinkButton
+                  href={`/payment/bkash/${encodeURIComponent(order.orderNumber)}`}
+                  variant="brand"
+                  className="shrink-0"
+                >
+                  Pay with bKash
+                </LinkButton>
+              ) : (
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <PaymentBadge status={order.paymentStatus} />
+                  <VerificationBadge status={verificationStatus} />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="rounded-xl border border-navy-100 bg-white shadow-sm overflow-hidden">
           {/* Header */}
@@ -75,6 +239,12 @@ export default async function OrderDetailsPage({ params }) {
                 <p className="text-xs text-navy-500">Payment status</p>
                 <PaymentBadge status={order.paymentStatus} />
               </div>
+              {isBkash && (
+                <div>
+                  <p className="text-xs text-navy-500">Verification</p>
+                  <VerificationBadge status={verificationStatus} />
+                </div>
+              )}
             </div>
           </div>
 
@@ -106,8 +276,11 @@ export default async function OrderDetailsPage({ params }) {
                 Items ({order.itemsCount})
               </h2>
               <div className="divide-y divide-navy-100">
-                {(order.items || []).map((item) => (
-                  <div key={item.productId} className="py-4 flex gap-4">
+                {(order.items || []).map((item, index) => (
+                  <div
+                    key={`${item.productId}-${index}`}
+                    className="py-4 flex gap-4"
+                  >
                     {item.image ? (
                       <img
                         src={item.image}
@@ -121,6 +294,11 @@ export default async function OrderDetailsPage({ params }) {
                     )}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-navy-950 truncate">{item.title}</p>
+                      {item.description && (
+                        <p className="mt-0.5 line-clamp-2 text-xs text-navy-500">
+                          {item.description}
+                        </p>
+                      )}
                       {item.sku && (
                         <p className="text-xs text-navy-400">SKU: {item.sku}</p>
                       )}
@@ -189,6 +367,89 @@ export default async function OrderDetailsPage({ params }) {
                     {order.paidAt && <p>Paid at: {formatDate(order.paidAt)}</p>}
                   </div>
                 )}
+              </div>
+
+              {/* Payment information */}
+              <div className="mt-6 rounded-xl border border-navy-100 bg-white p-5">
+                <h2 className="mb-3 text-sm font-semibold text-navy-950 uppercase tracking-wider">
+                  Payment information
+                </h2>
+                <dl className="space-y-2 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-navy-600">Method</dt>
+                    <dd className="text-right">
+                      <MethodBadge method={order.paymentMethod} />
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-navy-600">Payment status</dt>
+                    <dd className="text-right">
+                      <PaymentBadge status={order.paymentStatus} />
+                    </dd>
+                  </div>
+                  {isBkash && (
+                    <>
+                      <div className="flex items-start justify-between gap-3">
+                        <dt className="text-navy-600">Verification</dt>
+                        <dd className="text-right">
+                          <VerificationBadge status={verificationStatus} />
+                        </dd>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <dt className="text-navy-600">Transaction ID</dt>
+                        <dd className="break-all text-right font-mono text-xs text-navy-900">
+                          {order.transactionId || "-"}
+                        </dd>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <dt className="text-navy-600">Sender number</dt>
+                        <dd className="text-right font-mono text-xs text-navy-900">
+                          {order.bkashSenderNumber || "-"}
+                        </dd>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <dt className="text-navy-600">Submitted</dt>
+                        <dd className="text-right text-xs text-navy-700">
+                          {order.paymentSubmittedAt
+                            ? formatDate(order.paymentSubmittedAt)
+                            : "-"}
+                        </dd>
+                      </div>
+                      {order.verifiedAt && (
+                        <div className="flex items-start justify-between gap-3">
+                          <dt className="text-navy-600">Verified at</dt>
+                          <dd className="text-right text-xs text-navy-700">
+                            {formatDate(order.verifiedAt)}
+                          </dd>
+                        </div>
+                      )}
+                      {order.rejectedAt && (
+                        <div className="flex items-start justify-between gap-3">
+                          <dt className="text-navy-600">Rejected at</dt>
+                          <dd className="text-right text-xs text-navy-700">
+                            {formatDate(order.rejectedAt)}
+                          </dd>
+                        </div>
+                      )}
+                      {order.rejectionReason && (
+                        <div className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">
+                          <span className="font-semibold">Reason: </span>
+                          {order.rejectionReason}
+                        </div>
+                      )}
+                      {bKashPendingSubmission && (
+                        <LinkButton
+                          href={`/payment/bkash/${encodeURIComponent(order.orderNumber)}`}
+                          variant="brand"
+                          size="sm"
+                          className="mt-2 w-full"
+                        >
+                          Pay with bKash
+                        </LinkButton>
+                      )}
+                    </>
+                  )}
+                </dl>
               </div>
 
               {/* Shipping address */}

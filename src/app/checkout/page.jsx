@@ -12,9 +12,8 @@ import { formatMoney } from "@/lib/money";
 import { useStore } from "@/components/providers/StoreProvider";
 import { BANGLADESH_DIVISIONS } from "@/lib/constants";
 
-/* Customer-facing payment logos (exact assets supplied by the store owner).
- * Keep these URLs verbatim; the online option is presented as bKash while the
- * backend continues to use the existing provider integration. */
+/* Customer-facing payment logos. Only Cash on Delivery and manual bKash
+ * Payment are offered at checkout. */
 const PAYMENT_LOGOS = {
   cod: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJkDmQLvxRjFP5OWo4I3G9DX-bVO68uRaGutTlMWkD4Q&s=10",
   bkash:
@@ -195,7 +194,7 @@ export default function CheckoutPage() {
 
   const { cart, totals, settings, shippingAddress, division } = checkoutData;
   const codEnabled = settings?.codEnabled !== false;
-  const jonotaEnabled = settings?.jonotaPayEnabled === true;
+  const bkashEnabled = settings?.bkashEnabled === true;
   const currencySymbol = settings?.currencySymbol || "৳";
 
   const selectedAddress = addresses.find((a) => a._id === selectedAddressId);
@@ -268,29 +267,24 @@ export default function CheckoutPage() {
         return;
       }
 
-      const { order, duplicate, checkoutUrl, paymentUrl, paymentError } = result.data;
+      const { order, duplicate } = result.data;
 
-      if (paymentMethod === "jonota_pay") {
-        if (paymentUrl) {
-          window.location.href = paymentUrl;
-          return;
+      /* Manual bKash: the order exists, now collect the transaction details
+       * on the dedicated payment page. Repeated clicks cannot create a second
+       * order because the checkout API is idempotent. */
+      if (paymentMethod === "bkash") {
+        if (duplicate) {
+          toast.info("This order was already placed. Continue your bKash payment.");
+        } else {
+          toast.success("Order placed. Complete your bKash payment.");
         }
-        toast.error(
-          paymentError ||
-            "The payment link could not be created. Please retry from your order page."
-        );
-        router.push(`/account/orders/${order.orderNumber}`);
+        router.push(`/payment/bkash/${encodeURIComponent(order.orderNumber)}`);
         return;
       }
 
       if (duplicate) {
         toast.info("This order was already placed.");
         router.push(`/account/orders/${order.orderNumber}`);
-        return;
-      }
-
-      if (paymentMethod === "stripe" && checkoutUrl) {
-        window.location.href = checkoutUrl;
         return;
       }
 
@@ -365,25 +359,25 @@ export default function CheckoutPage() {
     }
   };
 
-  /* Exactly two customer-facing payment methods. The online option keeps the
-   * existing `jonota_pay` identifier internally so the backend integration,
-   * verification logic and credentials are unchanged. */
+  /* Exactly two customer-facing payment methods: Cash on Delivery and the
+   * manual bKash merchant-number payment. */
   const paymentMethods = [
     {
       value: "cod",
-      label: "Cash on Delivery",
+      label: "Cash on Delivery (COD)",
       description: "Pay when you receive your order.",
       logo: PAYMENT_LOGOS.cod,
       logoAlt: "Cash on Delivery",
       enabled: codEnabled,
     },
     {
-      value: "jonota_pay",
-      label: "বিকাশ পেমেন্ট",
-      description: "বিকাশের মাধ্যমে নিরাপদে অনলাইনে পেমেন্ট করুন।",
+      value: "bkash",
+      label: "bKash Payment",
+      description:
+        "Send the exact amount to our bKash Merchant Number, then submit your Transaction ID for admin verification.",
       logo: PAYMENT_LOGOS.bkash,
-      logoAlt: "বিকাশ পেমেন্ট",
-      enabled: jonotaEnabled,
+      logoAlt: "bKash Payment",
+      enabled: bkashEnabled,
     },
   ];
 
@@ -727,16 +721,22 @@ export default function CheckoutPage() {
               disabled={
                 submitting ||
                 (paymentMethod === "cod" && !codEnabled) ||
-                (paymentMethod === "jonota_pay" && !jonotaEnabled)
+                (paymentMethod === "bkash" && !bkashEnabled)
               }
               onClick={handleSubmit}
               className="w-full"
             >
-              {submitting ? "Placing order…" : "Place Order"}
+              {submitting
+              ? "Placing order…"
+              : paymentMethod === "bkash"
+                ? "Place Order & Pay with bKash"
+                : "Place Order"}
             </Button>
 
             <p className="mt-3 text-xs text-navy-400 text-center">
-              Your order will be confirmed once payment is processed.
+              {paymentMethod === "bkash"
+                ? "bKash orders are confirmed after our admin verifies your payment."
+                : "Your order will be confirmed once processed."}
             </p>
           </div>
         </div>

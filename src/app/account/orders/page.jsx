@@ -5,7 +5,7 @@ import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/format";
 import { LinkButton } from "@/components/ui/Buttons";
-import { StatusBadge, PaymentBadge, MethodBadge } from "@/components/ui/Badge";
+import { StatusBadge, PaymentBadge, MethodBadge, VerificationBadge } from "@/components/ui/Badge";
 import Pagination from "@/components/ui/Pagination";
 import EmptyState from "@/components/ui/EmptyState";
 import { FiPackage } from "react-icons/fi";
@@ -151,7 +151,10 @@ export default async function AccountOrdersPage({ searchParams }) {
                       <div className="flex flex-col items-start gap-1.5">
                         <MethodBadge method={order.paymentMethod} />
                         <PaymentBadge status={order.paymentStatus} />
-                        {order.paymentStatus === "paid" && order.paidAt && (
+                        {order.paymentMethod === "bkash" && order.verificationStatus && (
+                          <VerificationBadge status={order.verificationStatus} />
+                        )}
+                        {["paid", "successful"].includes(order.paymentStatus) && order.paidAt && (
                           <span className="text-[10px] text-navy-500">
                             Paid {formatDate(order.paidAt)}
                           </span>
@@ -165,6 +168,18 @@ export default async function AccountOrdersPage({ searchParams }) {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex flex-col items-end gap-1">
+                        {order.paymentMethod === "bkash" &&
+                          order.paymentStatus === "pending" &&
+                          order.orderStatus !== "cancelled" &&
+                          !order.transactionId && (
+                            <LinkButton
+                              href={`/payment/bkash/${encodeURIComponent(order.orderNumber)}`}
+                              variant="brand"
+                              size="sm"
+                            >
+                              Pay with bKash
+                            </LinkButton>
+                          )}
                         {order.paymentMethod === "jonota_pay" &&
                           order.paymentStatus !== "paid" &&
                           order.paymentStatus !== "refunded" &&

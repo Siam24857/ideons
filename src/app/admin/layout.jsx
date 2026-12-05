@@ -37,6 +37,7 @@ export default async function AdminLayout({ children }) {
           {[
             { name: "Overview", href: "/admin" },
             { name: "Orders", href: "/admin/orders" },
+            { name: "QR Payments", href: "/admin/qr-payments" },
             { name: "Customers", href: "/admin/users" },
             { name: "Products", href: "/admin/products" },
             { name: "Settings", href: "/admin/settings" },
@@ -66,6 +67,7 @@ export default async function AdminLayout({ children }) {
             {[
               { name: "Overview", href: "/admin" },
               { name: "Orders", href: "/admin/orders" },
+              { name: "QR Payments", href: "/admin/qr-payments" },
               { name: "Customers", href: "/admin/users" },
               { name: "Products", href: "/admin/products" },
               { name: "Settings", href: "/admin/settings" },

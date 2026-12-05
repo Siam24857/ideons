@@ -1,9 +1,11 @@
 import {
   orderStatusTone,
   paymentStatusTone,
+  verificationStatusTone,
   orderStatusLabel,
   paymentMethodLabel,
   paymentStatusLabel,
+  verificationStatusLabel,
 } from "@/lib/format";
 
 /** Pill badges used across order tables and detail screens. */
@@ -30,6 +32,18 @@ export function MethodBadge({ method }) {
   return (
     <span className="inline-flex items-center rounded-full border border-navy-200 bg-navy-50 px-2.5 py-0.5 text-xs font-medium text-navy-700">
       {paymentMethodLabel(method)}
+    </span>
+  );
+}
+
+/** Separate verification badge for manual bKash payments. */
+export function VerificationBadge({ status }) {
+  if (!status) return null;
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${verificationStatusTone(status)}`}
+    >
+      {verificationStatusLabel(status)}
     </span>
   );
 }

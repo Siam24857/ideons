@@ -82,6 +82,12 @@ const SETTINGS_FIELDS = [
     hint: "Allow customers to pay on delivery.",
   },
   {
+    key: "bkashEnabled",
+    label: "bKash Payment enabled",
+    type: "boolean",
+    hint: "Manual bKash merchant payment. The merchant number is configured server-side with BKASH_MERCHANT_NUMBER.",
+  },
+  {
     key: "stripeEnabled",
     label: "Online card payment (Stripe) enabled",
     type: "boolean",

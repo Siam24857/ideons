@@ -83,21 +83,41 @@ export const CANCELLABLE_STATUSES = [
 
 export const PAYMENT_METHOD = {
   COD: "cod",
+  /** Manual bKash merchant-number payment verified by an administrator. */
+  BKASH: "bkash",
+  /* Historical gateway values are kept for reading older orders only. New
+   * customer checkouts can only use COD or bKash (see below). */
   STRIPE: "stripe",
   JONOTA_PAY: "jonota_pay",
 };
 
 export const PAYMENT_METHOD_LIST = Object.values(PAYMENT_METHOD);
 
+/** The only payment methods offered at checkout. */
+export const CHECKOUT_PAYMENT_METHODS = [PAYMENT_METHOD.COD, PAYMENT_METHOD.BKASH];
+
 export const PAYMENT_STATUS = {
   UNPAID: "unpaid",
   PENDING: "pending",
   PAID: "paid",
+  /** Used by manually verified bKash payments. */
+  SUCCESSFUL: "successful",
+  /** Used when an administrator rejects a bKash payment. */
+  REJECTED: "rejected",
   FAILED: "failed",
   REFUNDED: "refunded",
 };
 
 export const PAYMENT_STATUS_LIST = Object.values(PAYMENT_STATUS);
+
+/** Separate verification state for manual bKash payments. */
+export const VERIFICATION_STATUS = {
+  PENDING: "pending",
+  APPROVED: "approved",
+  REJECTED: "rejected",
+};
+
+export const VERIFICATION_STATUS_LIST = Object.values(VERIFICATION_STATUS);
 
 export const USER_ROLES = {
   CUSTOMER: "customer",
@@ -154,6 +174,8 @@ export const DEFAULT_SETTINGS = {
   freeDeliveryOver: 0,
   /** Cash on delivery availability. */
   codEnabled: true,
+  /** Manual bKash merchant-number payment availability. */
+  bkashEnabled: true,
   /** Stripe availability - also requires STRIPE_SECRET_KEY to be configured. */
   stripeEnabled: false,
   /** Jonota Pay availability - also requires JONOTA_PAY_API_KEY to be configured. */
@@ -171,6 +193,7 @@ export const DEFAULT_SETTINGS = {
 export const ADMIN_NAV = [
   { name: "Overview", href: "/admin", section: "overview" },
   { name: "Orders", href: "/admin/orders", section: "orders" },
+  { name: "QR Payments", href: "/admin/qr-payments", section: "payments" },
   { name: "Customers", href: "/admin/customers", section: "customers" },
   { name: "Products", href: "/admin/products", section: "products" },
   { name: "Categories", href: "/admin/categories", section: "categories" },

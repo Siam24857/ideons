@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { ORDER_STATUS_LIST, PAYMENT_METHOD_LIST, PAYMENT_STATUS_LIST } from "@/lib/constants";
+import {
+  CHECKOUT_PAYMENT_METHODS,
+  ORDER_STATUS_LIST,
+  PAYMENT_METHOD_LIST,
+  PAYMENT_STATUS_LIST,
+} from "@/lib/constants";
 
 /**
  * Server-side validation schemas (Zod).
@@ -157,11 +162,42 @@ export const checkoutSchema = z.object({
     .min(1, "Your cart is empty")
     .max(50, "You can order up to 50 items at once")
     .optional(),
-  paymentMethod: z.enum(PAYMENT_METHOD_LIST),
+  paymentMethod: z.enum(CHECKOUT_PAYMENT_METHODS),
   notes: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
-/* ---------------------------------- Order --------------------------------- */
+/* ------------------------------ bKash payment ----------------------------- */
+
+export const bkashPaymentSubmitSchema = z.object({
+  orderNumber: z.string().trim().min(3, "Order ID is required").max(80, "Invalid order ID"),
+  transactionId: z
+    .string()
+    .trim()
+    .min(5, "Enter the bKash Transaction ID")
+    .max(40, "Transaction ID is too long")
+    .regex(/^[A-Za-z0-9-]+$/, "Transaction ID may only contain letters, numbers and dashes"),
+  senderNumber: z
+    .string()
+    .trim()
+    .min(11, "Enter the sender bKash mobile number")
+    .max(20, "Sender mobile number is too long")
+    .regex(/^[0-9+\-\s()]+$/, "Sender mobile number may only contain digits and + - ( )"),
+});
+
+export const bkashPaymentRejectSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Please provide a rejection reason")
+    .max(500, "Rejection reason is too long"),
+});
+
+export const adminBkashQuerySchema = z.object({
+  search: z.string().trim().max(120).optional(),
+  status: z.enum(["all", "pending", "approved", "rejected"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
 
 export const orderStatusSchema = z.object({
   status: z.enum(ORDER_STATUS_LIST),
@@ -242,6 +278,7 @@ export const settingsSchema = z.object({
   deliveryChargeOutsideDhaka: z.coerce.number().min(0),
   freeDeliveryOver: z.coerce.number().min(0),
   codEnabled: z.coerce.boolean(),
+  bkashEnabled: z.coerce.boolean(),
   stripeEnabled: z.coerce.boolean(),
   jonotaPayEnabled: z.coerce.boolean(),
   contactEmail: z.string().trim().max(254).optional().or(z.literal("")),

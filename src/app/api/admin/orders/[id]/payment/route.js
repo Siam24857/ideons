@@ -40,6 +40,19 @@ export const PATCH = handleApi(async (request, { params }) => {
     }
   }
 
+  /* Manual bKash payments can only be approved in the dedicated verification
+   * screen after the admin has checked the merchant account. */
+  if (order.paymentMethod === PAYMENT_METHOD.BKASH) {
+    if (body.paymentStatus === PAYMENT_STATUS.PAID) {
+      throw badRequest(
+        "bKash payments must be approved from the bKash Payments verification screen."
+      );
+    }
+    if (current === PAYMENT_STATUS.SUCCESSFUL) {
+      throw badRequest("This bKash payment is already approved and cannot be changed manually.");
+    }
+  }
+
   // Prevent duplicate payment confirmation
   if (current === "paid" && body.paymentStatus === "paid") {
     throw badRequest("Payment is already marked as paid.");

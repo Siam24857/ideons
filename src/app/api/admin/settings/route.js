@@ -4,6 +4,7 @@ import { getSettings, updateSettings } from "@/lib/settings";
 import { settingsSchema } from "@/lib/validation";
 import { isStripeConfigured } from "@/lib/stripe";
 import { isJonotaPayConfigured } from "@/lib/jonota-pay";
+import { isBkashConfigured } from "@/lib/bkash-config";
 import { isMailConfigured } from "@/lib/mail";
 
 /**
@@ -16,6 +17,7 @@ export const GET = handleApi(async () => {
   return ok({
     settings,
     integrations: {
+      bkashConfigured: isBkashConfigured(),
       stripeConfigured: isStripeConfigured(),
       jonotaPayConfigured: isJonotaPayConfigured(),
       mailConfigured: isMailConfigured(),
@@ -27,6 +29,12 @@ export const GET = handleApi(async () => {
 export const PATCH = handleApi(async (request) => {
   const admin = await requireAdmin();
   const body = settingsSchema.partial().parse(await readJson(request));
+
+  if (body.bkashEnabled && !isBkashConfigured()) {
+    throw badRequest(
+      "bKash is not configured. Set BKASH_MERCHANT_NUMBER on the server first, then enable it here."
+    );
+  }
 
   if (body.stripeEnabled && !isStripeConfigured()) {
     throw badRequest(
@@ -58,6 +66,7 @@ export const PATCH = handleApi(async (request) => {
   return ok({
     settings,
     integrations: {
+      bkashConfigured: isBkashConfigured(),
       stripeConfigured: isStripeConfigured(),
       jonotaPayConfigured: isJonotaPayConfigured(),
       mailConfigured: isMailConfigured(),

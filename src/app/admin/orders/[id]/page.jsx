@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, LinkButton } from "@/components/ui/Buttons";
-import { StatusBadge, PaymentBadge, MethodBadge } from "@/components/ui/Badge";
+import {
+  StatusBadge,
+  PaymentBadge,
+  MethodBadge,
+  VerificationBadge,
+} from "@/components/ui/Badge";
 import { ORDER_STATUS_TRANSITIONS } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 
@@ -240,6 +245,12 @@ export default function AdminOrderDetailsPage({ params }) {
             <p className="text-xs font-medium text-navy-500 uppercase">Payment method</p>
             <MethodBadge method={order.paymentMethod} />
           </div>
+          {order.paymentMethod === "bkash" && (
+            <div>
+              <p className="text-xs font-medium text-navy-500 uppercase">Verification</p>
+              <VerificationBadge status={order.verificationStatus} />
+            </div>
+          )}
           <div>
             <p className="text-xs font-medium text-navy-500 uppercase">Order date</p>
             <p className="text-sm text-navy-900">
@@ -395,6 +406,11 @@ export default function AdminOrderDetailsPage({ params }) {
                       )}
                       <div>
                         <p className="text-sm font-medium text-navy-950">{item.title}</p>
+                        {item.description && (
+                          <p className="mt-0.5 max-w-md line-clamp-2 text-xs text-navy-500">
+                            {item.description}
+                          </p>
+                        )}
                         <p className="text-xs text-navy-600">Product ID: {item.productId}</p>
                       </div>
                     </div>
@@ -469,6 +485,50 @@ export default function AdminOrderDetailsPage({ params }) {
                   {order.transactionId || "-"}
                 </td>
               </tr>
+              {order.paymentMethod === "bkash" && (
+                <>
+                  <tr>
+                    <td className="py-3 text-navy-600">Sender bKash number</td>
+                    <td className="py-3 text-navy-800 text-right font-mono text-xs">
+                      {order.bkashSenderNumber || "-"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 text-navy-600">Verification status</td>
+                    <td className="py-3 text-right">
+                      <VerificationBadge status={order.verificationStatus} />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 text-navy-600">Payment submitted</td>
+                    <td className="py-3 text-navy-600 text-right">
+                      {order.paymentSubmittedAt
+                        ? formatDate(order.paymentSubmittedAt)
+                        : "-"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 text-navy-600">Verified at</td>
+                    <td className="py-3 text-navy-600 text-right">
+                      {order.verifiedAt ? formatDate(order.verifiedAt) : "-"}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 text-navy-600">Rejected at</td>
+                    <td className="py-3 text-navy-600 text-right">
+                      {order.rejectedAt ? formatDate(order.rejectedAt) : "-"}
+                    </td>
+                  </tr>
+                  {order.rejectionReason && (
+                    <tr>
+                      <td className="py-3 text-rose-700">Rejection reason</td>
+                      <td className="py-3 text-rose-700 text-right">
+                        {order.rejectionReason}
+                      </td>
+                    </tr>
+                  )}
+                </>
+              )}
               <tr>
                 <td className="py-3 text-navy-600">Payment provider</td>
                 <td className="py-3 text-navy-600 text-right">
@@ -577,7 +637,17 @@ export default function AdminOrderDetailsPage({ params }) {
                 >
                   Mark as Delivered
                 </Button>
-                {order.paymentMethod === "jonota_pay" ? (
+                {order.paymentMethod === "bkash" ? (
+                  <LinkButton
+                    href={`/admin/qr-payments?search=${encodeURIComponent(order.orderNumber)}`}
+                    variant="brand"
+                    className="bg-blue-600 text-white hover:bg-blue-700"
+                  >
+                    {order.verificationStatus === "approved"
+                      ? "View QR verification"
+                      : "QR Payment Verification"}
+                  </LinkButton>
+                ) : order.paymentMethod === "jonota_pay" ? (
                   <Button
                     variant="brand"
                     onClick={verifyPayment}

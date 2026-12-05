@@ -18,8 +18,19 @@ export function serializeOrder(order) {
     orderStatus: order.orderStatus,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
+    verificationStatus: order.verificationStatus || null,
+    paymentProvider: order.paymentProvider || null,
     paymentReference: order.paymentReference || null,
     transactionId: order.transactionId || null,
+    bkashSenderNumber: order.bkashSenderNumber || null,
+    paymentAmount:
+      order.paymentAmount != null ? order.paymentAmount : order.total || null,
+    paymentSubmittedAt: order.paymentSubmittedAt || null,
+    verifiedAt: order.verifiedAt || null,
+    verifiedByName: order.verifiedByName || null,
+    rejectedAt: order.rejectedAt || null,
+    rejectedByName: order.rejectedByName || null,
+    rejectionReason: order.rejectionReason || null,
     paidAt: order.paidAt || null,
     paymentVerification: order.paymentVerification || null,
     canRetry:
@@ -37,6 +48,7 @@ export function serializeOrder(order) {
     items: (order.items || []).map((i) => ({
       productId: i.productId,
       title: i.title,
+      description: i.description || "",
       image: i.image,
       sku: i.sku || "",
       quantity: i.quantity,

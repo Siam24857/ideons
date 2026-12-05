@@ -62,6 +62,8 @@ export async function collections() {
     settings: db.collection("settings"),
     jobs: db.collection("jobs"),
     auditLogs: db.collection("auditLogs"),
+    /** Atomic per-transaction locks for manual bKash submissions. */
+    bkashPaymentLocks: db.collection("bkashPaymentLocks"),
   };
 }
 

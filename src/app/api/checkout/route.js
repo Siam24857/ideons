@@ -1,4 +1,4 @@
-import { handleApi, ok, created, readJson, qp, badRequest, ApiError } from "@/lib/api";
+import { handleApi, ok, created, readJson, qp, badRequest } from "@/lib/api";
 import { requireUser } from "@/lib/session";
 import { collections, toObjectIdOrNull } from "@/lib/db";
 import { checkoutSchema } from "@/lib/validation";
@@ -6,12 +6,7 @@ import { getCart } from "@/lib/cart";
 import { createOrder, calculateTotals } from "@/lib/orders";
 import { resolveCheckoutItems } from "@/lib/checkout";
 import { getSettings } from "@/lib/settings";
-import { createCheckoutSession, isStripeConfigured } from "@/lib/stripe";
-import {
-  createJonotaPayment,
-  getPublicBaseUrl,
-  isJonotaPayConfigured,
-} from "@/lib/jonota-pay";
+import { isBkashConfigured } from "@/lib/bkash-config";
 import { assertRateLimit } from "@/lib/rate-limit";
 import { effectivePrice, multiply, round2 } from "@/lib/money";
 
@@ -118,8 +113,7 @@ export const GET = handleApi(async (request) => {
     shippingAddress: shippingSnapshot,
     settings: {
       codEnabled: settings.codEnabled,
-      stripeEnabled: Boolean(settings.stripeEnabled && isStripeConfigured()),
-      jonotaPayEnabled: Boolean(settings.jonotaPayEnabled !== false && isJonotaPayConfigured()),
+      bkashEnabled: Boolean(settings.bkashEnabled !== false && isBkashConfigured()),
       currencySymbol: settings.currencySymbol,
       deliveryChargeInsideDhaka: settings.deliveryChargeInsideDhaka,
       deliveryChargeOutsideDhaka: settings.deliveryChargeOutsideDhaka,
@@ -133,7 +127,6 @@ export const POST = handleApi(async (request) => {
   assertRateLimit(request, "checkout", { limit: 8, windowMs: 60_000 });
 
   const body = checkoutSchema.parse(await readJson(request));
-  const settings = await getSettings();
 
   /* Resolve the item list: explicit items (Buy Now) or the account cart. */
   const { items, source } = await resolveCheckoutItems(user.id, body.items);
@@ -149,75 +142,9 @@ export const POST = handleApi(async (request) => {
     source,
   });
 
-  const baseUrl = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:3000";
-
-  /* Online payment: a server-created Stripe Checkout Session. */
-  if (body.paymentMethod === "stripe") {
-    if (!settings.stripeEnabled || !isStripeConfigured()) {
-      throw badRequest("Online card payment is not enabled on this store.");
-    }
-    if (order.paymentStatus === "paid") {
-      return ok({ order: summarize(order), duplicate, alreadyPaid: true });
-    }
-    try {
-      const session = await createCheckoutSession({
-        order,
-        settings,
-        baseUrl,
-        successUrl: `${baseUrl}/checkout/success?order=${order.orderNumber}`,
-        cancelUrl: `${baseUrl}/checkout/cancelled?order=${order.orderNumber}`,
-      });
-      await collections().then(({ orders }) =>
-        orders.updateOne(
-          { _id: order._id },
-          { $set: { paymentReference: session.id, updatedAt: new Date() } }
-        )
-      );
-      return created({ order: summarize(order), duplicate, checkoutUrl: session.url });
-    } catch (error) {
-      console.error("[checkout] stripe session failed:", error.message);
-      throw badRequest("Could not start the online payment. Please try Cash on Delivery.");
-    }
-  }
-
-  /* Online payment via Jonota Pay: a server-created hosted payment link. */
-  if (body.paymentMethod === "jonota_pay") {
-    if (!settings.jonotaPayEnabled || !isJonotaPayConfigured()) {
-      throw badRequest("Online payment is not available on this store right now.");
-    }
-    if (order.paymentStatus === "paid") {
-      return ok({ order: summarize(order), duplicate, alreadyPaid: true });
-    }
-
-    /* A duplicate submission should reuse the link that already exists, but
-     * never when a transaction is already attached - that order must be
-     * verified instead of paid a second time. */
-    if (duplicate && order.paymentUrl && !order.transactionId) {
-      return ok({ order: summarize(order), duplicate, paymentUrl: order.paymentUrl });
-    }
-
-    try {
-      const { paymentUrl, order: updated } = await createJonotaPayment({
-        order,
-        baseUrl: getPublicBaseUrl(request),
-      });
-      return created({ order: summarize(updated), duplicate, paymentUrl });
-    } catch (error) {
-      /* The order was already created and stock reserved. Do not hide it from
-       * the customer - return the order plus a retryable payment error. */
-      if (!(error instanceof ApiError)) {
-        console.error("[checkout] jonota payment init failed:", error);
-      }
-      return created({
-        order: summarize(order),
-        duplicate,
-        paymentError:
-          error?.message ||
-          "The online payment could not be started. You can retry from your order page.",
-      });
-    }
-  }
-
+  /* Cash on Delivery and bKash both use the existing order creation system.
+   * A bKash order is created as `pending`; the customer is then taken to the
+   * dedicated merchant-number instruction page to submit a Transaction ID. */
   return created({ order: summarize(order), duplicate });
 });
 

@@ -91,3 +91,41 @@ input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Subtle entrance animations for the manual bKash payment page. */
+@keyframes bkash-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bkash-number {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-bkash-enter {
+  animation: bkash-enter 0.45s ease-out both;
+}
+
+.animate-bkash-number {
+  animation: bkash-number 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bkash-enter,
+  .animate-bkash-number {
+    animation: none;
+  }
+}

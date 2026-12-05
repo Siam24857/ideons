@@ -75,13 +75,17 @@ export function orderStatusTone(status) {
 export function paymentStatusTone(status) {
   switch (status) {
     case "paid":
+    case "successful":
       return "bg-emerald-100 text-emerald-700 border-emerald-200";
     case "failed":
+    case "rejected":
       return "bg-rose-100 text-rose-700 border-rose-200";
     case "refunded":
       return "bg-blue-100 text-blue-700 border-blue-200";
     case "pending":
       return "bg-amber-100 text-amber-800 border-amber-200";
+    case "unpaid":
+      return "bg-gray-100 text-gray-700 border-gray-200";
     default:
       return "bg-amber-100 text-amber-800 border-amber-200";
   }
@@ -90,17 +94,43 @@ export function paymentStatusTone(status) {
 export function paymentStatusLabel(status) {
   const map = {
     paid: "Paid",
+    successful: "Payment Approved",
     failed: "Failed",
+    rejected: "Payment Rejected",
     refunded: "Refunded",
-    pending: "Pending",
+    pending: "Payment Pending Verification",
     unpaid: "Unpaid",
   };
   return map[status] || status || "-";
 }
 
+/** Manual bKash verification states. */
+export function verificationStatusLabel(status) {
+  const map = {
+    pending: "Payment Pending Verification",
+    approved: "Payment Approved",
+    rejected: "Payment Rejected",
+  };
+  return map[status] || "-";
+}
+
+export function verificationStatusTone(status) {
+  switch (status) {
+    case "approved":
+      return "bg-emerald-100 text-emerald-700 border-emerald-200";
+    case "rejected":
+      return "bg-rose-100 text-rose-700 border-rose-200";
+    case "pending":
+      return "bg-amber-100 text-amber-800 border-amber-200";
+    default:
+      return "bg-gray-100 text-gray-700 border-gray-200";
+  }
+}
+
 export function paymentMethodLabel(method) {
   if (method === "cod") return "Cash on Delivery";
   if (method === "stripe") return "Card (Stripe)";
+  if (method === "bkash") return "bKash Payment";
   if (method === "jonota_pay") return "বিকাশ পেমেন্ট";
   return method || "-";
 }

@@ -7,6 +7,7 @@ import {
   CANCELLABLE_STATUSES,
   PAYMENT_METHOD,
   PAYMENT_STATUS,
+  VERIFICATION_STATUS,
   COUNTRY,
 } from "@/lib/constants";
 import { effectivePrice, round2, toMinor, fromMinor, multiply } from "@/lib/money";
@@ -14,6 +15,7 @@ import { getSettings, computeDeliveryCharge } from "@/lib/settings";
 import { generateOrderNumber } from "@/lib/order-number";
 import { createNotification } from "@/lib/notifications";
 import { scheduleJob } from "@/lib/jobs";
+import { isBkashConfigured } from "@/lib/bkash-config";
 
 const ORDER_INDEXES_FLAG = Symbol.for("ideons.orders.indexes.ready");
 
@@ -183,6 +185,7 @@ async function resolveLineItem(input) {
     productId: String(product._id),
     title: product.title,
     slug: product.slug || "",
+    description: product.description || "",
     image: Array.isArray(product.images) ? product.images[0] || "" : product.images || "",
     sku: product.sku || "",
     category: product.category || "",
@@ -282,8 +285,10 @@ export async function createOrder({
   if (paymentMethod === PAYMENT_METHOD.STRIPE && !storeSettings.stripeEnabled) {
     throw badRequest("Online card payment is not enabled yet.");
   }
-  if (paymentMethod === PAYMENT_METHOD.JONOTA_PAY && storeSettings.jonotaPayEnabled === false) {
-    throw badRequest("Online payment is currently disabled. Please choose Cash on Delivery.");
+  if (paymentMethod === PAYMENT_METHOD.BKASH) {
+    if (storeSettings.bkashEnabled === false || !isBkashConfigured()) {
+      throw badRequest("bKash payment is currently disabled. Please choose Cash on Delivery.");
+    }
   }
 
   /* 2. Resolve line items from MongoDB (never from the client payload). */
@@ -333,6 +338,7 @@ export async function createOrder({
       productId: i.productId,
       title: i.title,
       slug: i.slug,
+      description: i.description,
       image: i.image,
       sku: i.sku,
       category: i.category,
@@ -354,20 +360,35 @@ export async function createOrder({
     currencySymbol: storeSettings.currencySymbol,
     paymentMethod,
     paymentStatus:
-      paymentMethod === PAYMENT_METHOD.JONOTA_PAY
+      paymentMethod === PAYMENT_METHOD.BKASH || paymentMethod === PAYMENT_METHOD.COD
         ? PAYMENT_STATUS.PENDING
         : PAYMENT_STATUS.UNPAID,
     paymentProvider:
-      paymentMethod === PAYMENT_METHOD.JONOTA_PAY
-        ? "jonota_pay"
+      paymentMethod === PAYMENT_METHOD.BKASH
+        ? "bkash"
         : paymentMethod === PAYMENT_METHOD.STRIPE
           ? "stripe"
           : "cod",
+    verificationStatus:
+      paymentMethod === PAYMENT_METHOD.BKASH ? VERIFICATION_STATUS.PENDING : null,
     paymentReference: null,
     transactionId: null,
+    bkashSenderNumber: null,
+    paymentAmount: null,
     paymentUrl: null,
     paymentVerification: null,
     paymentInitializedAt: null,
+    paymentSubmittedAt: null,
+    verifiedBy: null,
+    verifiedByName: null,
+    verifiedByEmail: null,
+    verifiedAt: null,
+    rejectedBy: null,
+    rejectedByName: null,
+    rejectedByEmail: null,
+    rejectedAt: null,
+    rejectionReason: null,
+    paymentAudit: [],
     paidAt: null,
     orderStatus: ORDER_STATUS.PENDING,
     source,
@@ -522,6 +543,19 @@ export async function applyStatusChange({
 
   const order = await orders.findOne({ _id: objectId });
   if (!order) throw notFound("Order not found.");
+
+  /* A manual bKash order may only be confirmed by approving its payment in
+   * the bKash verification screen. Changing the order status directly is not
+   * proof that the money was received. */
+  if (
+    order.paymentMethod === PAYMENT_METHOD.BKASH &&
+    status === ORDER_STATUS.CONFIRMED &&
+    order.verificationStatus !== VERIFICATION_STATUS.APPROVED
+  ) {
+    throw badRequest(
+      "Approve the bKash payment from bKash Payments before confirming this order."
+    );
+  }
 
   assertTransition(order.orderStatus, status);
 

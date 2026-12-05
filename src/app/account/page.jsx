@@ -4,7 +4,7 @@ import { ORDER_STATUS } from "@/lib/constants";
 import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import { LinkButton } from "@/components/ui/Buttons";
-import { StatusBadge, PaymentBadge, MethodBadge } from "@/components/ui/Badge";
+import { StatusBadge, PaymentBadge, MethodBadge, VerificationBadge } from "@/components/ui/Badge";
 import { getCart } from "@/lib/cart";
 
 export const dynamic = "force-dynamic";
@@ -117,6 +117,9 @@ export default async function AccountOverviewPage() {
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
                     <MethodBadge method={order.paymentMethod} />
                     <PaymentBadge status={order.paymentStatus} />
+                    {order.paymentMethod === "bkash" && order.verificationStatus && (
+                      <VerificationBadge status={order.verificationStatus} />
+                    )}
                   </div>
                   {order.transactionId && (
                     <span className="max-w-[180px] truncate font-mono text-[10px] text-navy-400">
@@ -191,7 +194,7 @@ async function getOrderCounts(userId) {
       .toArray(),
     orders
       .aggregate([
-        { $match: { userId: String(userId), paymentStatus: "paid", orderStatus: { $ne: "cancelled" } } },
+        { $match: { userId: String(userId), paymentStatus: { $in: ["paid", "successful"] }, orderStatus: { $ne: "cancelled" } } },
         { $group: { _id: null, total: { $sum: "$total" } } },
       ])
       .toArray(),

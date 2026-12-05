@@ -80,9 +80,14 @@ export default function AdminDashboardPage() {
             Store overview — real data from MongoDB.
           </p>
         </div>
-        <LinkButton href="/admin/orders" variant="brand" className="w-auto">
-          Manage Orders
-        </LinkButton>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton href="/admin/qr-payments" variant="secondary" className="w-auto">
+            QR Payments
+          </LinkButton>
+          <LinkButton href="/admin/orders" variant="brand" className="w-auto">
+            Manage Orders
+          </LinkButton>
+        </div>
       </div>
 
       {/* Overview metrics */}
@@ -131,6 +136,11 @@ export default function AdminDashboardPage() {
         <Stat
           label="Jonota Pay orders"
           value={s.jonotaOrderCount ?? 0}
+          icon={FiSmartphone}
+        />
+        <Stat
+          label="bKash QR orders"
+          value={s.bkashOrderCount ?? 0}
           icon={FiSmartphone}
         />
         <Stat

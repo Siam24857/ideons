@@ -112,6 +112,7 @@ export async function createNotification({
         { upsert: true }
       );
       if (!result.upsertedId) return null; // already existed
+      doc._id = result.upsertedId;
     } else {
       const result = await notifications.insertOne(doc);
       doc._id = result.insertedId;
