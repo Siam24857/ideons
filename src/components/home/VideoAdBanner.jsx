@@ -30,7 +30,6 @@ export default function VideoAdBanner() {
                   src={DRIVE_PREVIEW_URL}
                   title="IDeons promotional video"
                   allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-                  allowFullScreen
                   className="aspect-video w-full border-0"
                   onLoad={() => setLoaded(true)}
                   onError={() => setError(true)}

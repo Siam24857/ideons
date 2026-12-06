@@ -85,18 +85,23 @@ export default function BkashPaymentClient({ mode = "pay" }) {
   const [fieldErrors, setFieldErrors] = useState({});
 
   const loadStatus = useCallback(async () => {
-    if (!orderNumber) return null;
+    if (!orderNumber) return { payment: null, error: null, permanent: false };
     const result = await api.get(
       `/api/payments/bkash/status/${encodeURIComponent(orderNumber)}`
     );
     if (!result.ok) {
-      setError(errorMessage(result));
-      return null;
+      // 404 = order genuinely missing → permanent, stop polling.
+      // Network/5xx = temporary → retry.
+      const permanent = result.status === 404;
+      setError(permanent
+        ? "This order no longer exists."
+        : errorMessage(result));
+      return { payment: null, error: result.message, permanent };
     }
     setPayment(result.data.payment);
     setMerchantNumber(result.data.merchantNumber || "");
     setError("");
-    return result.data.payment;
+    return { payment: result.data.payment, error: null, permanent: false };
   }, [orderNumber]);
 
   useEffect(() => {
@@ -107,8 +112,49 @@ export default function BkashPaymentClient({ mode = "pay" }) {
     }
 
     let cancelled = false;
+    let networkFailures = 0;
+    const MAX_NETWORK_FAILURES = 3;
 
-    const fetchOnce = () => loadStatus();
+    const fetchOnce = async () => {
+      const res = await loadStatus();
+      if (cancelled) return res;
+
+      // Terminal state reached → stop polling.
+      if (res.payment) {
+        const {
+          verificationStatus,
+          paymentStatus,
+        } = res.payment;
+        if (
+          verificationStatus === "approved" ||
+          verificationStatus === "rejected" ||
+          paymentStatus === "successful" ||
+          paymentStatus === "rejected"
+        ) {
+          clearInterval(intervalRef.current);
+        }
+      }
+
+      // Permanent error (e.g. 404 missing order) → stop polling, show error.
+      if (res.permanent) {
+        clearInterval(intervalRef.current);
+        setLoading(false);
+      }
+
+      // Temporary network error → retry up to limit, then stop.
+      if (res.error && !res.permanent && !res.payment) {
+        networkFailures += 1;
+        if (networkFailures >= MAX_NETWORK_FAILURES) {
+          clearInterval(intervalRef.current);
+          setLoading(false);
+          setError("Unable to reach the payment server. Please try again later.");
+        }
+      }
+
+      return res;
+    };
+
+    const intervalRef = { current: null };
 
     (async () => {
       setLoading(true);
@@ -116,28 +162,21 @@ export default function BkashPaymentClient({ mode = "pay" }) {
       if (!cancelled) setLoading(false);
     })();
 
-    // Poll every 10s until approved/rejected
-    const interval = setInterval(async () => {
+    // Poll every 5s until terminal state or permanent error.
+    intervalRef.current = setInterval(async () => {
       if (cancelled) return;
-      const p = await fetchOnce();
-      if (
-        p &&
-        (p.verificationStatus === "approved" ||
-          p.verificationStatus === "rejected" ||
-          p.paymentStatus === "successful" ||
-          p.paymentStatus === "rejected")
-      ) {
-        clearInterval(interval);
-      }
-    }, 10000);
+      await fetchOnce();
+    }, 5000);
 
     // Refresh when user returns to tab
-    const onFocus = () => fetchOnce();
+    const onFocus = () => {
+      void fetchOnce();
+    };
     window.addEventListener("focus", onFocus);
 
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      if (intervalRef.current) clearInterval(intervalRef.current);
       window.removeEventListener("focus", onFocus);
     };
   }, [authLoading, user, orderNumber, loadStatus]);
