@@ -492,33 +492,6 @@ export default function BkashPaymentClient({ mode = "pay" }) {
         </div>
       </section>
 
-      {/* Merchant QR code (the real merchant QR - never generated client-side) */}
-      <section className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-7">
-        <div className="mx-auto max-w-md text-center">
-          <h2 className="text-lg font-bold text-slate-900">
-            Scan this QR code with your bKash app
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            bKash অ্যাপ দিয়ে QR কোডটি স্ক্যান করে অর্ডারের সম্পূর্ণ টাকা পাঠিয়ে দিন।
-          </p>
-          <div className="mt-4 flex justify-center">
-            <img
-              src="/bkash-merchant-qr.jpg"
-              alt="IDeons bKash merchant QR code"
-              className="h-auto w-full max-w-[320px] rounded-2xl border border-pink-100 bg-white object-contain shadow-sm"
-              loading="eager"
-              fetchPriority="high"
-            />
-          </div>
-          <p className="mt-3 text-xs font-medium text-slate-500">
-            Exact amount to send:{" "}
-            <span className="font-bold text-slate-900">
-              {formatMoney(payment.total, payment.currencySymbol)}
-            </span>
-          </p>
-        </div>
-      </section>
-
       {/* Merchant number */}
       <section className="animate-bkash-number overflow-hidden rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-7">
         <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-pink-600">

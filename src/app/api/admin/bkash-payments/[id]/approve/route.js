@@ -1,5 +1,6 @@
 import { handleApi, ok } from "@/lib/api";
 import { requireAdmin } from "@/lib/session";
+import { revalidatePath } from "next/cache";
 import {
   approveBkashPayment,
   serializeBkashPayment,
@@ -22,6 +23,13 @@ export const POST = handleApi(async (request, { params }) => {
       orderId: id,
       request,
     });
+
+    // ✅ Bust Next.js cache for user pages so the status flips immediately
+    revalidatePath(`/payment/bkash/${result.order.orderNumber}`);
+    revalidatePath(`/payment/bkash/${result.order.orderNumber}/submitted`);
+    revalidatePath(`/account/orders/${result.order.orderNumber}`);
+    revalidatePath(`/account/orders`);
+
     return ok({
       payment: serializeBkashPayment(result.order),
       alreadyApproved: Boolean(result.alreadyApproved),

@@ -105,14 +105,40 @@ export default function BkashPaymentClient({ mode = "pay" }) {
       setLoading(false);
       return;
     }
+
     let cancelled = false;
+
+    const fetchOnce = () => loadStatus();
+
     (async () => {
       setLoading(true);
-      await loadStatus();
+      await fetchOnce();
       if (!cancelled) setLoading(false);
     })();
+
+    // Poll every 10s until approved/rejected
+    const interval = setInterval(async () => {
+      if (cancelled) return;
+      const p = await fetchOnce();
+      if (
+        p &&
+        (p.verificationStatus === "approved" ||
+          p.verificationStatus === "rejected" ||
+          p.paymentStatus === "successful" ||
+          p.paymentStatus === "rejected")
+      ) {
+        clearInterval(interval);
+      }
+    }, 10000);
+
+    // Refresh when user returns to tab
+    const onFocus = () => fetchOnce();
+    window.addEventListener("focus", onFocus);
+
     return () => {
       cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
     };
   }, [authLoading, user, orderNumber, loadStatus]);
 
