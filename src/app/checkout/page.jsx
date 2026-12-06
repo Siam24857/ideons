@@ -384,8 +384,8 @@ export default function CheckoutPage() {
   return (
     <div className="min-h-screen bg-white">
       <section className="border-b border-navy-100 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <h1 className="text-2xl font-bold tracking-tight text-navy-950">Checkout</h1>
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-navy-950">Checkout</h1>
           <p className="mt-1 text-sm text-navy-500">
             Review your order and delivery details before placing it.
           </p>
@@ -402,7 +402,7 @@ export default function CheckoutPage() {
       )}
 
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-4 sm:gap-8 lg:grid-cols-[1fr_360px]">
           {/* Left: Items + Address + Payment */}
           <div className="space-y-6">
             {/* Order Items */}
@@ -686,7 +686,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Right: Order Summary */}
-          <div className="h-fit rounded-2xl border border-navy-100 bg-white p-6 shadow-sm sticky top-5">
+          <div className="h-fit rounded-2xl border border-navy-100 bg-white p-4 sm:p-6 shadow-sm lg:sticky lg:top-6">
             <h2 className="mb-6 text-lg font-bold text-navy-950">Order Summary</h2>
 
             <div className="space-y-4 mb-8">

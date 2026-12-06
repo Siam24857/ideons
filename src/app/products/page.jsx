@@ -107,6 +107,7 @@ function ProductsPageContent() {
   const [categoriesError, setCategoriesError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
   const abortRef = useRef(null);
   const lastPushedUrlRef = useRef(null);
@@ -404,12 +405,180 @@ function ProductsPageContent() {
                   </option>
                 ))}
               </select>
+
+              {/* Mobile filter toggle */}
+              <button
+                type="button"
+                onClick={() => setFilterDrawerOpen(true)}
+                className="lg:hidden rounded-lg border border-[#123B69]/30 bg-white px-3 py-2.5 text-sm text-[#0B2545] outline-none transition focus:border-[#FFC928] flex items-center gap-2"
+                aria-label="Open filters"
+              >
+                <Filter className="h-4 w-4" />
+                <span>Filters</span>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Mobile filter drawer overlay */}
+        {filterDrawerOpen && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm lg:hidden" onClick={() => setFilterDrawerOpen(false)} />
+        )}
+        {/* Mobile filter drawer panel */}
+        {filterDrawerOpen && (
+          <div className="fixed inset-y-0 left-0 z-50 w-full max-w-md bg-white border-r border-[#EAEDED] shadow-2xl lg:hidden transform transition-transform duration-300 translate-x-0 flex flex-col">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#EAEDED]">
+              <h2 className="text-lg font-bold text-[#0B2545]">Filters</h2>
+              <button
+                type="button"
+                onClick={() => setFilterDrawerOpen(false)}
+                className="rounded-lg p-2 text-[#123B69] hover:bg-[#F5F7FA]"
+                aria-label="Close filters"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+              <div>
+                <h3 className="mb-3 text-lg font-bold text-[#0B2545]">Categories</h3>
+                <div className="space-y-2">
+                  <Link
+                    href="/products"
+                    onClick={() => setFilterDrawerOpen(false)}
+                    className={`block rounded-lg px-3 py-2 text-sm transition ${
+                      state.category === "all"
+                        ? "bg-[#FFC928]/10 text-[#FFC928] font-semibold"
+                        : "text-[#123B69] hover:bg-[#F5F7FA]"
+                    }`}
+                  >
+                    All Categories
+                  </Link>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.slug}
+                      onClick={() => {
+                        setState((prev) => ({ ...prev, category: cat.slug, page: 1 }));
+                        setFilterDrawerOpen(false);
+                      }}
+                      className={`w-full text-left block rounded-lg px-3 py-2 text-sm transition ${
+                        state.category === cat.slug
+                          ? "bg-[#FFC928]/10 text-[#FFC928] font-semibold"
+                          : "text-[#123B69] hover:bg-[#F5F7FA]"
+                      }`}
+                    >
+                      {cat.name}{" "}
+                      <span className="ml-2 text-xs text-[#123B69]/50">({cat.count})</span>
+                    </button>
+                  ))}
+                  {categoriesError ? (
+                    <p className="px-3 text-xs text-red-600">Categories unavailable.</p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 text-lg font-bold text-[#0B2545]">Price</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <label className="text-[#123B69]">Min ({TAKA})</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={state.minPrice}
+                      onChange={handleNumericChange("minPrice")}
+                      placeholder="0"
+                      className="w-20 rounded-lg border border-[#123B69]/30 bg-white px-2.5 py-1.5 text-sm text-[#0B2545] outline-none focus:border-[#FFC928]"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <label className="text-[#123B69]">Max ({TAKA})</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={state.maxPrice}
+                      onChange={handleNumericChange("maxPrice")}
+                      placeholder="No limit"
+                      className="w-20 rounded-lg border border-[#123B69]/30 bg-white px-2.5 py-1.5 text-sm text-[#0B2545] outline-none focus:border-[#FFC928]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 text-lg font-bold text-[#0B2545]">Rating</h3>
+                <div className="space-y-2">
+                  {[4, 3, 2, 1].map((rating) => {
+                    const active = state.minRating === String(rating);
+                    return (
+                      <button
+                        key={rating}
+                        onClick={() => {
+                          setState((prev) => ({
+                            ...prev,
+                            minRating: active ? "" : String(rating),
+                            page: 1,
+                          }));
+                          setFilterDrawerOpen(false);
+                        }}
+                        aria-pressed={active}
+                        className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
+                          active
+                            ? "bg-[#FFC928]/10 text-[#FFC928] font-semibold border border-[#FFC928]"
+                            : "text-[#123B69] hover:bg-[#F5F7FA]"
+                        }`}
+                      >
+                        <Star className="h-4 w-4 text-[#FFC928]" fill={active ? "currentColor" : "none"} />
+                        <span>{rating} stars &amp; up</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 text-lg font-bold text-[#0B2545]">Availability</h3>
+                <button
+                  onClick={() => setState((prev) => ({ ...prev, inStock: !prev.inStock, page: 1 }))}
+                  aria-pressed={state.inStock}
+                  className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
+                    state.inStock
+                      ? "bg-[#FFC928]/10 text-[#FFC928] font-semibold border border-[#FFC928]"
+                      : "text-[#172337] hover:bg-[#F5F7FA]"
+                  }`}
+                >
+                  <Package className="h-4 w-4" />
+                  <span>In stock only</span>
+                  {state.inStock && (
+                    <span className="ml-auto text-xs font-semibold text-[#FFC928]">On</span>
+                  )}
+                </button>
+              </div>
+
+              {hasActiveFilters && (
+                <div className="pt-4 border-t border-[#EAEDED]">
+                  <button
+                    onClick={() => { clearFilters(); setFilterDrawerOpen(false); }}
+                    className="w-full flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm text-[#123B69] transition hover:bg-[#F5F7FA]"
+                  >
+                    <X className="h-4 w-4" /> Clear all filters ({activeFilterCount})
+                  </button>
+                </div>
+              )}
+
+              <div className="pt-6 border-t border-[#EAEDED]">
+                <button
+                  onClick={() => setFilterDrawerOpen(false)}
+                  className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#123B69] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0B2545]"
+                >
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
           <aside className="hidden lg:block space-y-8">
             <div>
@@ -565,7 +734,7 @@ function ProductsPageContent() {
 
             {!error && products.length > 0 ? (
               <div
-                className={`grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 transition-opacity ${
+                className={`product-grid-mobile transition-opacity ${
                   loading ? "opacity-60" : "opacity-100"
                 }`}
               >

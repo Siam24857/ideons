@@ -127,8 +127,8 @@ export default function CartPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+      <section className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="grid gap-4 sm:gap-8 lg:grid-cols-[1fr_360px]">
           <div className="space-y-4">
             {items.map((item) => (
               <CartItem
@@ -151,7 +151,7 @@ export default function CartPage() {
             )}
           </div>
 
-          <div className="h-fit rounded-2xl border border-navy-100 bg-white p-6 shadow-sm sticky top-5">
+          <div className="h-fit rounded-2xl border border-navy-100 bg-white p-4 sm:p-6 shadow-sm lg:sticky lg:top-6">
             <h2 className="mb-6 text-lg font-bold text-navy-950">Order Summary</h2>
 
             <div className="space-y-4 mb-8">
@@ -276,9 +276,9 @@ function CartItem({
   const maxQty = item.maxQuantity || 50;
 
   return (
-    <div className="rounded-xl border border-navy-100 bg-white p-4 shadow-sm">
-      <div className="flex gap-4">
-        <div className="h-24 w-24 shrnavy-0 overflow-hidden rounded-xl bg-navy-50">
+    <div className="rounded-xl border border-navy-100 bg-white p-3 sm:p-4 shadow-sm">
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+        <div className="h-20 sm:h-24 w-20 sm:w-24 shrink-0 overflow-hidden rounded-xl bg-navy-50">
           {item.image ? (
             <img
               src={item.image}
@@ -291,11 +291,11 @@ function CartItem({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-3 sm:gap-4">
             <div>
               <Link
                 href={`/products/${item.slug || item.productId}`}
-                className="text-sm font-semibold text-navy-950 hover:text-blue-600 line-clamp-1"
+                className="text-sm sm:text-base font-semibold text-navy-950 hover:text-blue-600 line-clamp-1 sm:line-clamp-2"
               >
                 {item.title}
               </Link>
@@ -310,20 +310,20 @@ function CartItem({
               type="button"
               onClick={handleRemove}
               disabled={updating}
-              className="rounded-lg p-2 text-navy-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+              className="rounded-lg p-2 text-navy-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40 touch-target"
               title="Remove"
             >
               <FiTrash2 size={16} />
             </button>
           </div>
 
-          <div className="mt-3 flex items-end justify-between gap-2">
+          <div className="mt-3 sm:mt-4 flex items-end justify-between gap-2 sm:flex-row sm:items-center">
             <div className="flex items-center rounded-lg border border-navy-200">
               <button
                 type="button"
                 onClick={() => setOptimistic((p) => (p !== null ? Math.max(1, p - 1) : Math.max(1, quantity - 1)))}
                 disabled={updating || displayQty <= 1}
-                className="p-2 text-navy-600 hover:bg-navy-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="p-2 sm:p-2.5 text-[#123B69] hover:bg-[#F5F7FA] disabled:opacity-40 disabled:cursor-not-allowed touch-target"
               >
                 <FiMinus size={14} />
               </button>
@@ -332,13 +332,13 @@ function CartItem({
                 type="button"
                 onClick={() => setOptimistic((p) => (p !== null ? Math.min(maxQty, p + 1) : Math.min(maxQty, quantity + 1)))}
                 disabled={updating || displayQty >= maxQty}
-                className="p-2 text-navy-600 hover:bg-navy-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="p-2 sm:p-2.5 text-[#123B69] hover:bg-[#F5F7FA] disabled:opacity-40 disabled:cursor-not-allowed touch-target"
               >
                 <FiPlus size={14} />
               </button>
             </div>
 
-            <div className="text-right">
+            <div className="text-right sm:text-right">
               <div className="text-sm font-medium text-navy-900">{formatMoney(item.unitPrice)}</div>
               <div className="text-xs text-navy-500">{formatMoney(lineTotal)}</div>
             </div>
@@ -347,7 +347,7 @@ function CartItem({
               <button
                 type="button"
                 onClick={handleSave}
-                className="mt-2 inline-flex items-center justify-center gap-1 rounded-lg bg-navy-950 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-navy-800 disabled:opacity-60"
+                className="mt-2 sm:mt-0 inline-flex items-center justify-center gap-1 rounded-lg bg-[#123B69] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B2545] disabled:opacity-60 touch-target"
                 disabled={updating}
               >
                 {updating ? <Loader2 className="h-3 w-3 animate-spin" /> : "Save"}

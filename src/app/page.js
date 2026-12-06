@@ -145,7 +145,7 @@ export default async function HomePage({ searchParams }) {
             </Link>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:gap-5 lg:gap-6 sm:grid-cols-2 lg:grid-cols-5">
             {DEFAULT_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICONS[category.slug] || Package;
               const live = sections.categories?.find((c) => c.slug === category.slug);
@@ -153,14 +153,14 @@ export default async function HomePage({ searchParams }) {
                 <Link
                   key={category.slug}
                   href={`/products?category=${encodeURIComponent(category.slug)}`}
-                  className="group block rounded-xl border border-[#EAEDED] bg-white p-5 transition hover:border-[#FFC928] hover:bg-[#FFC928]/5 hover:shadow-md"
+                  className="group block rounded-xl border border-[#EAEDED] bg-white p-5 sm:p-6 transition hover:border-[#FFC928] hover:bg-[#FFC928]/5 hover:shadow-md"
                 >
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFC928]/10 text-[#FFC928] transition group-hover:bg-[#FFC928] group-hover:text-[#123B69]">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="mt-4 text-sm font-bold text-[#172337]">{category.name}</h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#667eea]">{category.description}</p>
-                  <p className="mt-3 text-xs font-semibold text-[#FFC928]">
+                  <h3 className="mt-4 sm:mt-5 text-sm sm:text-base font-bold text-[#172337]">{category.name}</h3>
+                  <p className="mt-1 sm:mt-2 line-clamp-2 text-xs sm:text-sm leading-5 text-[#667eea]">{category.description}</p>
+                  <p className="mt-3 sm:mt-4 text-xs sm:text-sm font-semibold text-[#FFC928]">
                     {live?.count ?? 0} product{(live?.count ?? 0) === 1 ? "" : "s"}
                   </p>
                 </Link>
@@ -242,7 +242,7 @@ export default async function HomePage({ searchParams }) {
             title="Customer benefits"
             description="A straightforward shopping experience from browsing to delivery."
           />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 icon: Package,
@@ -288,7 +288,7 @@ export default async function HomePage({ searchParams }) {
               title="What customers say"
               description="Reviews written by customers in their own account after ordering."
             />
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {testimonials.map((review) => (
                 <figure key={review._id} className="rounded-xl border border-[#EAEDED] bg-white p-6 shadow-sm">
                   <Rating value={review.rating} showCount={false} />
@@ -362,7 +362,7 @@ function ProductSection({ eyebrow, title, description, products, symbol, href, a
           </Link>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid gap-5 sm:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard key={product._id} product={product} symbol={symbol} />
           ))}

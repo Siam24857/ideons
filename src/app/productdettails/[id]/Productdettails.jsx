@@ -142,12 +142,12 @@ export default function ProductDetails({ productDetails }) {
         }
       `}</style>
 
-      <main className="min-h-screen bg-gray-100">
+      <main className="min-h-screen bg-[#F5F7FA]">
       {/* Back */}
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
         <Link
           href="/ProductBrowse"
-          className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-purple-600"
+          className="inline-flex items-center gap-2 text-sm font-medium text-navy-600 hover:text-blue-600"
         >
           <FiArrowLeft />
           Back to Marketplace
@@ -155,12 +155,12 @@ export default function ProductDetails({ productDetails }) {
       </div>
 
       {/* Product Details */}
-      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid gap-8 rounded-2xl bg-white p-5 shadow-sm lg:grid-cols-2 lg:p-8">
+      <section className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <div className="grid gap-4 sm:gap-6 rounded-2xl bg-white p-3 sm:p-4 lg:p-6 lg:grid-cols-2">
            {/* Images */}
            <div>
              <div
-               className="relative aspect-square overflow-hidden rounded-xl bg-gray-100 cursor-zoom-in"
+               className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#EAEDED] cursor-zoom-in touch-target"
                onClick={() => images.length > 0 && setZoomOpen(true)}
                onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
                onTouchEnd={(e) => {
@@ -179,27 +179,29 @@ export default function ProductDetails({ productDetails }) {
                    onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/600x600?text=No+Image"; }}
                  />
                ) : (
-                 <div className="flex h-full w-full items-center justify-center text-gray-400">No image</div>
-               )}
+                 <div className="flex h-full w-full items-center justify-center text-navy-400">
+                    <PackageX className="h-12 w-12" />
+                  </div>
+                )}
 
                {product.badge && (
-                 <span className="absolute left-4 top-4 rounded-full bg-purple-600 px-3 py-1 text-xs font-semibold text-white">
+                 <span className="absolute left-3 top-3 rounded-full bg-[#FFC928] px-3 py-1 text-[11px] font-semibold text-[#123B69]">
                    {product.badge}
                  </span>
                )}
 
                <button
                  onClick={(e) => { e.stopPropagation(); console.log("Wishlist:", product); }}
-                 className="absolute right-4 top-4 rounded-full bg-white p-3 shadow"
+                 className="absolute right-3 top-3 z-10 rounded-full border bg-white p-2 shadow-sm transition hover:border-rose-300 touch-target"
                >
-                 <FiHeart size={20} />
+                 <FiHeart size={18} fill={saved ? "currentColor" : "none"} />
                </button>
 
                {images.length > 1 && (
                  <>
                    <button
                      onClick={(e) => { e.stopPropagation(); setCurrentImageIndex((i) => Math.max(0, i - 1)); }}
-                     className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
+                     className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow hover:bg-white touch-target"
                      aria-label="Previous image"
                    >
                      ‹
@@ -283,17 +285,17 @@ export default function ProductDetails({ productDetails }) {
 
           {/* Information */}
           <div>
-            <p className="text-sm font-medium text-purple-600">
+            <p className="text-sm font-medium text-[#FFC928]">
               {product.category}
               {product.subCategory && ` / ${product.subCategory}`}
             </p>
 
-            <h1 className="mt-2 text-3xl font-bold text-gray-900">
+            <h1 className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-[#0B2545]">
               {product.title}
             </h1>
 
             {product.brand && (
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 sm:mt-2 text-sm text-[#123B69]/70">
                 Brand: <span className="font-medium">{product.brand}</span>
               </p>
             )}
@@ -301,7 +303,7 @@ export default function ProductDetails({ productDetails }) {
             {/* Rating */}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1">
-                <FiStar className="text-yellow-500" fill="currentColor" />
+                <FiStar className="text-[#FFC928]" fill="currentColor" />
                 <span className="font-semibold">{product.rating}</span>
               </div>
 
@@ -323,36 +325,36 @@ export default function ProductDetails({ productDetails }) {
             </div>
 
             {/* Price */}
-            <div className="mt-6 flex items-center gap-4">
-              <span className="text-4xl font-bold text-purple-600">
-                ${product.price}
+            <div className="mt-5 sm:mt-6 flex items-center gap-4">
+              <span className="text-3xl sm:text-4xl font-bold text-[#0B2545]">
+                {product.price}
               </span>
 
               {product.oldPrice && (
-                <span className="text-lg text-gray-400 line-through">
-                  ${product.oldPrice}
+                <span className="text-lg text-[#123B69]/60 line-through">
+                  {product.oldPrice}
                 </span>
               )}
 
               {product.discount > 0 && (
-                <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
+                <span className="rounded-full bg-[#FFC928]/20 px-3 py-1 text-sm font-semibold text-[#B45309]">
                   -{product.discount}%
                 </span>
               )}
             </div>
 
             {/* Description */}
-            <p className="mt-6 leading-7 text-gray-600">
+            <p className="mt-5 sm:mt-6 leading-7 text-[#123B69]/80">
               {product.description}
             </p>
 
             {/* Features */}
-            <div className="mt-6">
-              <h2 className="font-bold text-gray-900">Key Features</h2>
+            <div className="mt-5 sm:mt-6">
+              <h2 className="mb-3 sm:mb-4 font-bold text-[#0B2545]">Key Features</h2>
 
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                 {product.features?.map((feature) => (
-                  <li key={feature} className="text-sm text-gray-600">
+                  <li key={feature} className="text-sm text-[#123B69]/80">
                     ✓ {feature}
                   </li>
                 ))}
@@ -360,24 +362,24 @@ export default function ProductDetails({ productDetails }) {
             </div>
 
             {/* Quantity */}
-            <div className="mt-7 flex items-center gap-4">
-              <span className="font-medium">Quantity:</span>
+            <div className="mt-6 sm:mt-7 flex items-center gap-4">
+              <span className="font-medium text-[#123B69]">Quantity:</span>
 
-              <div className="flex items-center rounded-lg border">
+              <div className="flex items-center rounded-lg border border-[#123B69]/30">
                 <button
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="p-3"
+                  className="p-2 sm:p-3 text-[#123B69] hover:bg-[#F5F7FA] touch-target"
                 >
                   <FiMinus />
                 </button>
 
-                <span className="w-10 text-center">{quantity}</span>
+                <span className="w-10 text-center text-sm font-medium">{quantity}</span>
 
                 <button
                   onClick={() =>
                     setQuantity((q) => Math.min(product.stock, q + 1))
                   }
-                  className="p-3"
+                  className="p-2 sm:p-3 text-[#123B69] hover:bg-[#F5F7FA] touch-target"
                 >
                   <FiPlus />
                 </button>
@@ -385,14 +387,14 @@ export default function ProductDetails({ productDetails }) {
             </div>
 
             {/* Buttons */}
-            <div className="mt-7 flex gap-3">
+            <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row gap-3">
               <button
                 onClick={handleAddToCart}
                 disabled={adding || isPending || product.stock <= 0}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-purple-600 px-5 py-3 font-semibold text-white hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                className="flex w-full sm:flex-1 items-center justify-center gap-2 rounded-lg bg-[#123B69] px-5 py-3 font-semibold text-white hover:bg-[#0B2545] disabled:cursor-not-allowed disabled:opacity-50 transition-all touch-target"
               >
                 <FiShoppingCart />
-                {adding ? "Adding..." : "Add to Cart"}
+                {adding ? "Adding…" : "Add to Cart"}
               </button>
 
               <button
@@ -411,33 +413,29 @@ export default function ProductDetails({ productDetails }) {
                   router.push(checkoutPath);
                 }}
                 disabled={adding || isPending || product.stock <= 0}
-                className="flex-1 relative rounded-lg border border-rose-500 px-5 py-3 font-semibold text-rose-600 bg-rose-50 overflow-hidden transition-all hover:scale-105 group disabled:cursor-not-allowed disabled:opacity-50"
-                style={{ boxShadow: "0 0 20px rgba(239, 68, 68, 0.4)" }}
+                className="flex w-full sm:flex-1 relative rounded-lg border border-[#FFC928] px-5 py-3 font-semibold text-[#123B69] bg-[#FFF7FA] overflow-hidden transition-all hover:bg-[#FFC928]/20 disabled:cursor-not-allowed disabled:opacity-50 touch-target"
               >
-                <div className="absolute inset-0 -z-10 bg-gradient-to-r from-rose-400 via-rose-600 to-orange-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <div className="absolute -top-3 -left-3 w-6 h-6 bg-rose-400 rounded-full opacity-0 group-hover:opacity-100 buy-now-glow transition-all duration-300" />
-                <div className="absolute -top-3 -right-3 w-4 h-4 bg-orange-400 rounded-full opacity-0 group-hover:opacity-100 buy-now-glow transition-all duration-300" />
                 <div className="flex items-center gap-2">
-                  <span className="buy-now-fire">🔥</span>
+                  <span className="text-[#FFC928]">🔥</span>
                   Buy Now
                 </div>
               </button>
             </div>
 
             {/* Seller */}
-            <div className="mt-7 rounded-xl bg-gray-50 p-5">
+            <div className="mt-5 sm:mt-6 rounded-xl bg-[#EAEDED] p-4 sm:p-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-purple-100 text-purple-600">
-                  <FiUser />
+                <div className="flex h-10 sm:h-11 w-10 sm:w-11 items-center justify-center rounded-full bg-[#0B2545] text-[#FFC928]">
+                  <FiUser size={18} />
                 </div>
 
                 <div>
-                  <p className="text-xs text-gray-500">Sold by</p>
-                  <h3 className="font-bold">
+                  <p className="text-xs text-[#123B69]/60">Sold by</p>
+                  <h3 className="font-bold text-[#0B2545]">
                     {product.seller?.name ?? product.seller}
                   </h3>
                   {product.seller?.rating && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-[#123B69]/60">
                       ⭐ {product.seller.rating}
                     </p>
                   )}
@@ -446,22 +444,22 @@ export default function ProductDetails({ productDetails }) {
             </div>
 
             {/* Delivery */}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="flex gap-3 rounded-lg border p-4">
-                <FiTruck className="text-purple-600" />
+            <div className="mt-4 sm:mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="flex gap-3 rounded-lg border border-[#123B69]/30 bg-white p-4 sm:p-5">
+                <FiTruck className="text-[#0B2545]" size={18} />
                 <div>
-                  <p className="text-sm font-semibold">Fast Delivery</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm font-semibold text-[#0B2545]">Fast Delivery</p>
+                  <p className="text-xs text-[#123B69]/60">
                     Delivery available
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-3 rounded-lg border p-4">
-                <FiShield className="text-purple-600" />
+              <div className="flex gap-3 rounded-lg border border-[#123B69]/30 bg-white p-4 sm:p-5">
+                <FiShield className="text-[#0B2545]" size={18} />
                 <div>
-                  <p className="text-sm font-semibold">Buyer Protection</p>
-                  <p className="text-xs text-gray-500">Secure purchase</p>
+                  <p className="text-sm font-semibold text-[#0B2545]">Buyer Protection</p>
+                  <p className="text-xs text-[#123B69]/60">Secure purchase</p>
                 </div>
               </div>
             </div>
@@ -470,19 +468,19 @@ export default function ProductDetails({ productDetails }) {
       </section>
 
       {/* Reviews */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <section className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pb-10 sm:pb-12">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-[1fr_380px]">
           {/* Review List */}
           <div className="rounded-2xl bg-white p-6 shadow-sm">
-            <h2 className="text-2xl font-bold">Customer Reviews</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0B2545]">Customer Reviews</h2>
 
-            <div className="mt-6 flex items-center gap-5 rounded-xl bg-gray-50 p-5">
+            <div className="mt-5 sm:mt-6 flex items-center gap-4 sm:gap-5 rounded-xl bg-[#EAEDED] p-4 sm:p-5">
               <div>
-                <p className="text-4xl font-bold text-gray-900">
+                <p className="text-3xl sm:text-4xl font-bold text-[#0B2545]">
                   {avgRating}
                 </p>
 
-                <div className="mt-1 flex text-yellow-500">
+                <div className="mt-1 flex text-[#FFC928]">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <FiStar
                       key={star}
@@ -496,7 +494,7 @@ export default function ProductDetails({ productDetails }) {
                   ))}
                 </div>
 
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-[#123B69]/60">
                   {totalReviews} reviews
                 </p>
               </div>

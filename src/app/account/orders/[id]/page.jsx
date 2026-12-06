@@ -69,8 +69,8 @@ export default async function OrderDetailsPage({ params, searchParams }) {
     !bKashRejected;
 
   return (
-    <div className="min-h-screen bg-navy-50 py-8">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-navy-50 py-4 sm:py-6">
+      <div className="mx-auto max-w-5xl px-3 sm:px-6 lg:px-8">
         <nav className="mb-6 flex items-center gap-2">
           <Link
             href="/account/orders"
@@ -219,7 +219,7 @@ export default async function OrderDetailsPage({ params, searchParams }) {
 
         <div className="rounded-xl border border-navy-100 bg-white shadow-sm overflow-hidden">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-navy-100 flex flex-wrap justify-between items-center gap-3 md:flex-nowrap">
+          <div className="px-4 sm:px-6 py-4 border-b border-navy-100 flex flex-wrap justify-between items-center gap-3 md:flex-nowrap">
             <div>
               <p className="text-xs text-navy-500 uppercase tracking-wider">Order status</p>
               <StatusBadge status={order.orderStatus} />
@@ -269,9 +269,9 @@ export default async function OrderDetailsPage({ params, searchParams }) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 px-6 py-6">
+          <div className="grid gap-4 sm:gap-6 px-4 sm:px-6 py-6 sm:py-6 sm:grid-cols-1 lg:grid-cols-3">
             {/* Items */}
-            <div className="lg:col-span-2">
+            <div className="sm:col-span-2 lg:col-span-2">
               <h2 className="mb-4 text-sm font-semibold text-navy-950 uppercase tracking-wider">
                 Items ({order.itemsCount})
               </h2>
@@ -285,7 +285,7 @@ export default async function OrderDetailsPage({ params, searchParams }) {
                       <img
                         src={item.image}
                         alt={item.title}
-                        className="h-16 w-16 shrnavy-0 rounded-lg object-cover border border-navy-100"
+                        className="h-12 sm:h-16 w-12 sm:w-16 shrnavy-0 rounded-lg object-cover border border-navy-100"
                       />
                     ) : (
                       <div className="h-16 w-16 shrnavy-0 rounded-lg bg-navy-50 flex items-center justify-center text-navy-300 text-2xl">
@@ -320,7 +320,7 @@ export default async function OrderDetailsPage({ params, searchParams }) {
             </div>
 
             {/* Summary */}
-            <div className="lg:col-span-1">
+            <div className="sm:col-span-1 lg:col-span-1">
               <div className="rounded-xl border border-navy-100 bg-white p-5">
                 <h2 className="mb-4 text-sm font-semibold text-navy-950 uppercase tracking-wider">
                   Order summary

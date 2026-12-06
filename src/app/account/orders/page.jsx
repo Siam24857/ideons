@@ -59,10 +59,12 @@ export default async function AccountOrdersPage({ searchParams }) {
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+    <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-navy-950">Order History</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-navy-950">
+            Order History
+          </h1>
           <p className="mt-1 text-sm text-navy-500">
             Track your orders and view past purchases.
           </p>
@@ -91,7 +93,8 @@ export default async function AccountOrdersPage({ searchParams }) {
       {items.length > 0 ? (
         <>
           <div className="rounded-xl border border-navy-100 bg-white overflow-hidden shadow-sm">
-            <table className="w-full text-left border-b border-navy-100">
+            <div className="table-responsive">
+              <table className="w-full text-left border-b border-navy-100 min-w-[640px]">
               <thead>
                 <tr className="bg-navy-50">
                   <th className="px-6 py-3 text-xs font-semibold text-navy-500 uppercase">Order</th>
@@ -205,6 +208,7 @@ export default async function AccountOrdersPage({ searchParams }) {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           <Pagination page={page} totalPages={totalPages} total={total} className="mt-6" />

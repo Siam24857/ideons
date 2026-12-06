@@ -59,7 +59,7 @@ export default function AdminOrdersPage() {
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+    <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
       <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-navy-950">All Orders</h1>
@@ -152,7 +152,8 @@ export default function AdminOrdersPage() {
             <p className="text-sm text-navy-500">No orders found.</p>
           </div>
         ) : (
-          <table className="w-full text-left divide-y divide-navy-100">
+          <div className="table-responsive">
+            <table className="w-full text-left divide-y divide-navy-100 min-w-[640px]">
             <thead>
               <tr className="bg-navy-50">
                 <th className="px-6 py-3 text-xs font-semibold text-navy-500 uppercase">Order</th>
@@ -214,6 +215,7 @@ export default function AdminOrdersPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

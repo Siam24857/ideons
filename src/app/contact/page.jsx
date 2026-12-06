@@ -52,7 +52,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-12">
+    <div className="mx-auto max-w-5xl px-3 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div className="mb-10 text-center">
         <SectionHeading
           eyebrow="Get in touch"

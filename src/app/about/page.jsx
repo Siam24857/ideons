@@ -7,7 +7,7 @@ export const metadata = {
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-[#F5F7FA]">
-      <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-4xl px-3 sm:px-6 lg:px-8 py-8 sm:py-12">
         <h1 className="text-3xl font-bold text-[#0B2545]">About IDeons Marketplace</h1>
         <p className="mt-4 text-base leading-7 text-[#172337]">
           IDeons Marketplace is your trusted destination for smart products and

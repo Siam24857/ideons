@@ -92,6 +92,121 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* ==========================================================================
+   Mobile-first responsive typography scale
+   ========================================================================== */
+h1 { font-size: clamp(1.5rem, 1.25rem + 1.5vw, 2.5rem); }
+h2 { font-size: clamp(1.25rem, 1.1rem + 1vw, 2rem); }
+h3 { font-size: clamp(1.1rem, 1rem + 0.5vw, 1.5rem); }
+.text-fluid-xs { font-size: clamp(0.75rem, 0.7rem + 0.2vw, 0.875rem); }
+.text-fluid-sm { font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem); }
+.text-fluid-base { font-size: clamp(1rem, 0.95rem + 0.4vw, 1.125rem); }
+.text-fluid-lg { font-size: clamp(1.125rem, 1rem + 0.5vw, 1.25rem); }
+
+/* ==========================================================================
+   Mobile drawer overlay (used by admin sidebar on mobile)
+   ========================================================================== */
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(11, 37, 69, 0.45);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.drawer-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 280px;
+  z-index: 61;
+  background: #ffffff;
+  border-right: 1px solid #c6dff0;
+  transform: translatex(-100%);
+  transition: transform 0.28s ease;
+  overflow-y: auto;
+}
+.drawer-panel.open {
+  transform: translatex(0);
+}
+.drawer-panel.sm\:max-w-md\.open { max-width: 320px; }
+
+/* ==========================================================================
+   Touch-friendly target sizes (44px minimum)
+   ========================================================================== */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Responsive table wrapper - ensures tables never overflow the page
+   ========================================================================== */
+.table-responsive {
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.table-responsive table {
+  min-width: 640px;
+}
+
+/* ==========================================================================
+   Responsive product grid - mobile-first columns
+   ========================================================================== */
+.product-grid-mobile {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+@media (max-width: 374px) {
+  .product-grid-mobile {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 640px) {
+  .product-grid-mobile {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .product-grid-mobile {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+/* ==========================================================================
+   Prevent iOS Safari viewport shift on focus
+   ========================================================================== */
+input, select, textarea {
+  font-size: 16px;
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Subtle entrance animations for the manual bKash payment page. */
 @keyframes bkash-enter {
   from {

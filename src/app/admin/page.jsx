@@ -72,7 +72,7 @@ export default function AdminDashboardPage() {
   const codCollectible = s.codCollectible != null ? s.codCollectible : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+    <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-navy-950">Admin Dashboard</h1>
@@ -91,7 +91,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Overview metrics */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-8 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-navy-100 bg-white p-5 shadow-sm">
           <p className="text-xs font-medium text-navy-500 uppercase tracking-wider">Total customers</p>
           <p className="mt-1 text-2xl font-bold text-navy-950">{s.totalCustomers ?? 0}</p>
@@ -111,7 +111,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Revenue */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-8 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           label="Paid revenue (online)"
           value={`৳${Number(paidRevenue || 0).toLocaleString()}`}
@@ -163,8 +163,8 @@ export default function AdminDashboardPage() {
             Recent orders
           </h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left divide-y divide-navy-100">
+        <div className="table-responsive">
+          <table className="w-full text-left divide-y divide-navy-100 min-w-[640px]">
             <thead>
               <tr className="bg-navy-50">
                 <th className="px-6 py-3 text-xs font-semibold text-navy-500 uppercase">Order</th>
@@ -224,8 +224,8 @@ export default function AdminDashboardPage() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
-      </div>
 
       <div className="mt-8 flex gap-4">
         <LinkButton href="/admin/orders" variant="brand">All Orders</LinkButton>
