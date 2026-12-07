@@ -270,7 +270,7 @@ export default function AdminBkashPaymentsPage() {
           </div>
         ) : (
           <div className="table-responsive">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-navy-100 bg-navy-50">
                   <th className="px-4 py-3 text-xs font-semibold uppercase text-navy-500">Order</th>

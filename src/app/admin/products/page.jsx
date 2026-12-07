@@ -267,7 +267,8 @@ export default function AdminProductsPage() {
             <p className="text-sm text-navy-500">No products found.</p>
           </div>
         ) : (
-          <table className="w-full text-left divide-y divide-navy-100">
+          <div className="table-responsive">
+            <table className="w-full text-left divide-y divide-navy-100 min-w-[640px]">
             <thead>
               <tr className="bg-navy-50">
                 <th className="px-6 py-3 text-xs font-semibold text-navy-500 uppercase">Image</th>
@@ -329,6 +330,7 @@ export default function AdminProductsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

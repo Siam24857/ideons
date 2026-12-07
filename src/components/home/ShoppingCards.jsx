@@ -168,7 +168,7 @@ function ShoppingCard({ card, products = [], symbol }) {
 
       {/* Product Grid within card */}
       {products.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {products.map((product) => (
             <div
               key={product._id}
@@ -178,11 +178,11 @@ function ShoppingCard({ card, products = [], symbol }) {
                 <img
                   src={product.images[0]}
                   alt={product.title}
-                  className="h-20 w-full object-cover rounded-md transition duration-300 group-hover:scale-105"
+                  className="h-20 sm:h-24 w-full object-cover rounded-md transition duration-300 group-hover:scale-105"
                 />
               ) : (
-                <div className="h-20 w-full rounded-md bg-[#EAEDED] flex items-center justify-center text-[#999]">
-                  <span className="text-[10px]">📦</span>
+                <div className="h-20 sm:h-24 w-full rounded-md bg-[#EAEDED] flex items-center justify-center text-[#999]">
+                  <span className="text-[10px] sm:text-xs">📦</span>
                 </div>
               )}
               <div className="mt-2">

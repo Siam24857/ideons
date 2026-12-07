@@ -263,8 +263,8 @@ export default function AdminUserDetailsPage({ params }) {
             Recent Orders
           </h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left divide-y divide-navy-100">
+        <div className="table-responsive">
+          <table className="w-full text-left divide-y divide-navy-100 min-w-[640px]">
             <thead>
               <tr className="bg-navy-50">
                 <th className="px-6 py-3 text-xs font-semibold text-navy-500 uppercase">Order</th>

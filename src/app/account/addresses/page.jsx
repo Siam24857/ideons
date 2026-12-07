@@ -409,7 +409,8 @@ export default function AddressesPage() {
             </Button>
           </div>
         ) : (
-          <table className="w-full text-left divide-y divide-navy-100">
+          <div className="table-responsive">
+            <table className="w-full text-left divide-y divide-navy-100 min-w-[640px]">
             <thead>
               <tr className="bg-navy-50">
                 <th className="px-6 py-3 text-xs font-semibold text-navy-500 uppercase">Address</th>
@@ -454,7 +455,7 @@ export default function AddressesPage() {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2">
                       {addr.isDefault ? (
                         <span className="text-xs text-blue-600 font-medium">
                           Default address
@@ -464,6 +465,7 @@ export default function AddressesPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleSetDefault(addr._id)}
+                          className="w-auto sm:w-auto"
                         >
                           Set default
                         </Button>
@@ -472,6 +474,7 @@ export default function AddressesPage() {
                         size="sm"
                         variant="ghost"
                         onClick={() => handleEdit(addr)}
+                        className="w-auto sm:w-auto"
                       >
                         Edit
                       </Button>
@@ -481,6 +484,7 @@ export default function AddressesPage() {
                         onClick={() => handleDelete(addr._id)}
                         loading={saving}
                         disabled={saving}
+                        className="w-auto sm:w-auto"
                       >
                         Delete
                       </Button>
@@ -490,6 +494,7 @@ export default function AddressesPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

@@ -168,7 +168,7 @@ export default function HeroCarousel({
                 </div>
 
                 {/* Right: Product Image */}
-                <div className="relative h-[500px] w-full max-w-[500px] rounded-xl overflow-hidden shadow-2xl border border-[#EAEDED]">
+                <div className="relative h-[360px] sm:h-[420px] w-full max-w-[420px] rounded-xl overflow-hidden shadow-2xl border border-[#EAEDED]">
                   {featuredProduct.images?.[0] ? (
                     <img
                       src={featuredProduct.images[0]}
@@ -190,7 +190,7 @@ export default function HeroCarousel({
         <section className="relative overflow-hidden">
           <Container>
             <div
-              className={`relative h-[320px] overflow-hidden rounded-xl border border-[#EAEDED] group`}
+              className={`relative h-[240px] sm:h-[280px] overflow-hidden rounded-xl border border-[#EAEDED] group`}
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={() => setIsPaused(false)}
             >
@@ -205,7 +205,7 @@ export default function HeroCarousel({
                 >
                   <div className="flex h-full w-full items-center justify-center gap-8 px-4 lg:px-0">
                     {/* Left: Content */}
-                    <div className="max-w-[55%]">
+                    <div className="max-w-full sm:max-w-[55%]">
                       <div className="inline-flex items-center gap-2 rounded-full border border-[#FFC928]/30 bg-[#FFC928]/10 px-3 py-1 text-xs font-semibold text-[#FFC928] uppercase tracking-wide">
                         {slide.category}
                       </div>

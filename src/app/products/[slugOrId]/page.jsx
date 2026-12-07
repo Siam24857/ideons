@@ -79,7 +79,7 @@ export default async function ProductDetailsPage({ params }) {
             </div>
 
             {product.images && product.images.length > 1 && (
-              <div className="grid gap-2 grid-cols-4">
+              <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
                 {product.images.map((image, index) => (
                   <img
                     key={index}

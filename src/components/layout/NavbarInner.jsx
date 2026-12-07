@@ -211,7 +211,7 @@ function NavbarInnerContent({ categories = [] }) {
                   </button>
 
                   {accountOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-[#FFC928]/30 bg-white p-2 shadow-lg">
+                    <div className="absolute top-full mt-2 w-64 rounded-xl border border-[#FFC928]/30 bg-white p-2 shadow-lg dropdown-left">
                       <div className="border-b border-[#EAEDED] px-3 py-2">
                         <p className="truncate text-sm font-semibold text-[#172337]">{user.name}</p>
                         <p className="truncate text-xs text-[#123B69]">{user.email}</p>
@@ -364,59 +364,83 @@ function NavbarInnerContent({ categories = [] }) {
         </form>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile menu overlay */}
       {menuOpen && (
-        <div className="border-t border-[#EAEDED] bg-white px-4 py-4 lg:hidden">
-          <div className="flex flex-col gap-1">
-            <Link href="/products" className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#123B69] bg-[#FFC928] hover:bg-[#FFD84D]">
-              Browse All Products
-            </Link>
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-[#FFC928]">Categories</p>
-            {categories.map((category) => (
-              <Link
-                key={category.slug}
-                href={`/products?category=${encodeURIComponent(category.slug)}`}
-                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-[#172337] hover:bg-[#F5F7FA]"
-              >
-                <span>{category.name}</span>
-                <span className="text-xs text-[#123B69]">{category.count}</span>
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      {/* Mobile menu panel */}
+      {menuOpen && (
+        <div className="fixed inset-y-0 left-0 z-50 w-full max-w-md bg-white border-r border-[#EAEDED] shadow-2xl lg:hidden transform transition-transform duration-300 flex flex-col">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[#EAEDED]">
+            <h2 className="text-lg font-bold text-[#0B2545]">Menu</h2>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg p-2 text-[#123B69] hover:bg-[#F5F7FA] touch-target"
+              aria-label="Close menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+            <div>
+              <Link href="/products" className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#123B69] bg-[#FFC928] hover:bg-[#FFD84D] block">
+                Browse All Products
               </Link>
-            ))}
+              <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-[#FFC928]">Categories</p>
+              {categories.map((category) => (
+                <Link
+                  key={category.slug}
+                  href={`/products?category=${encodeURIComponent(category.slug)}`}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-[#172337] hover:bg-[#F5F7FA] block"
+                >
+                  <span>{category.name}</span>
+                  <span className="text-xs text-[#123B69]">{category.count}</span>
+                </Link>
+              ))}
+            </div>
             <div className="my-2 border-t border-[#EAEDED]" />
-            <Link href="/about" className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]">
-              About IDeons
-            </Link>
-            <Link href="/contact" className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]">
-              Contact & Support
-            </Link>
-            <Link href="/track" className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]">
-              Track Order
-            </Link>
-            <Link href="/faq" className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]">
-              FAQ
-            </Link>
+            <div>
+              <Link href="/about" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] block">
+                About IDeons
+              </Link>
+              <Link href="/contact" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] block">
+                Contact & Support
+              </Link>
+              <Link href="/track" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] block">
+                Track Order
+              </Link>
+              <Link href="/faq" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] block">
+                FAQ
+              </Link>
+            </div>
 
             <div className="my-2 border-t border-[#EAEDED]" />
             {user ? (
               <>
-                <Link href="/account" className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]">
+                <Link href="/account" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] block">
                   My Account
                 </Link>
-                <Link href="/account/orders" className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]">
+                <Link href="/account/orders" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] block">
                   Orders
                 </Link>
-                <Link href="/account/notifications" className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]">
+                <Link href="/account/notifications" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] block">
                   Notifications
                 </Link>
                 {isAdmin && (
-                  <Link href="/admin" className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#FFC928] hover:bg-[#FFC928]/10">
+                  <Link href="/admin" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#FFC928] hover:bg-[#FFC928]/10 block">
                     Admin Dashboard
                   </Link>
                 )}
                 <button
                   type="button"
                   onClick={signOut}
-                  className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-rose-600 hover:bg-rose-50"
+                  className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 block w-full"
                 >
                   Sign out
                 </button>

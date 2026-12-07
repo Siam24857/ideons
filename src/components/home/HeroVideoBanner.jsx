@@ -86,7 +86,7 @@ export default function HeroVideoBanner(props) {
   }, []);
 
   return (
-    <section className="relative overflow-hidden bg-navy-900 min-h-[420px] sm:min-h-[520px] lg:min-h-[600px]">
+    <section className="relative overflow-hidden bg-navy-900 min-h-[400px] sm:min-h-[480px] lg:min-h-[600px]">
       {/* Background video */}
       <video
         ref={videoRef}

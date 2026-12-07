@@ -270,8 +270,8 @@ export default function AdminQrPaymentsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1050px] divide-y divide-navy-100 text-left">
+          <div className="table-responsive">
+            <table className="w-full min-w-[640px] divide-y divide-navy-100 text-left">
               <thead>
                 <tr className="bg-navy-50">
                   <th className="px-4 py-3 text-xs font-semibold uppercase text-navy-500">
