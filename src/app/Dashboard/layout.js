@@ -10,7 +10,7 @@ const layout = ({ children }) => {
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     return (
-        <div className="flex min-h-screen flex-col bg-white">
+        <div className="flex flex-col bg-white md:flex-row min-h-0">
             {/* Mobile top bar + hamburger */}
             <div className="border-b border-gray-200 bg-white p-3 md:hidden">
                 <div className="flex items-center justify-between">

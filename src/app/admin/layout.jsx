@@ -79,7 +79,7 @@ export default function AdminLayout({ children }) {
   const isActive = (href) => pathname === href;
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex flex-col bg-white md:flex-row min-h-0">
       {/* Mobile top bar + hamburger */}
       <div className="border-b border-navy-100 bg-white p-3 md:hidden">
         <div className="flex items-center justify-between">
