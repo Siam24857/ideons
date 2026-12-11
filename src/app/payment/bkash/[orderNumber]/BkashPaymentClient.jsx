@@ -32,8 +32,8 @@ const STEPS = [
   },
   {
     icon: FiSend,
-    en: "Pay the exact payable amount through bKash to our merchant mobile number displayed below.",
-    bn: "নিচে দেওয়া আমাদের মার্চেন্ট মোবাইল নম্বরে bKash-এর মাধ্যমে অর্ডারের নির্ধারিত সম্পূর্ণ টাকা পেমেন্ট করুন।",
+    en: "Send money the exact payable amount through bKash to our mobile number displayed below.",
+    bn: "নিচে দেওয়া আমাদের মোবাইল নম্বরে bKash-এর মাধ্যমে অর্ডারের নির্ধারিত সম্পূর্ণ টাকা Send Money করুন।",
   },
   {
     icon: FiEdit3,
