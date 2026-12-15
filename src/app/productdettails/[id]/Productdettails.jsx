@@ -26,6 +26,7 @@ export default function ProductDetails({ productDetails }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const touchStartX = useRef(null);
+  const touchDeltaX = useRef(0);
   const [reviewFilter, setReviewFilter] = useState(0);
   const [reviewSort, setReviewSort] = useState("newest");
   const [adding, setAdding] = useState(false);
@@ -73,6 +74,35 @@ export default function ProductDetails({ productDetails }) {
       </main>
     );
   }
+
+  // ---- Image slider helpers ----
+  const goToImage = (index) => {
+    if (images.length === 0) return;
+    const clamped = Math.max(0, Math.min(images.length - 1, index));
+    setCurrentImageIndex(clamped);
+  };
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchDeltaX.current = 0;
+  };
+
+  const handleTouchMove = (e) => {
+    if (touchStartX.current == null) return;
+    touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
+  };
+
+  const handleTouchEnd = () => {
+    const delta = touchDeltaX.current;
+    const threshold = 40;
+    if (delta > threshold) {
+      goToImage(currentImageIndex - 1);
+    } else if (delta < -threshold) {
+      goToImage(currentImageIndex + 1);
+    }
+    touchStartX.current = null;
+    touchDeltaX.current = 0;
+  };
 
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
@@ -160,75 +190,121 @@ export default function ProductDetails({ productDetails }) {
            {/* Images */}
            <div>
              <div
-               className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#EAEDED] cursor-zoom-in touch-target"
-               onClick={() => images.length > 0 && setZoomOpen(true)}
-               onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
-               onTouchEnd={(e) => {
-                 if (touchStartX.current === null) return;
-                 const dx = e.changedTouches[0].clientX - touchStartX.current;
-                 if (dx > 50) setCurrentImageIndex((i) => Math.max(0, i - 1));
-                 else if (dx < -50) setCurrentImageIndex((i) => Math.min(images.length - 1, i + 1));
-                 touchStartX.current = null;
-               }}
+               className="relative w-full overflow-hidden rounded-xl bg-[#EAEDED] touch-target"
+               onTouchStart={handleTouchStart}
+               onTouchMove={handleTouchMove}
+               onTouchEnd={handleTouchEnd}
              >
                {images.length > 0 ? (
-                 <img
-                   src={images[currentImageIndex]}
-                   alt={product.title}
-                   className="h-full w-full object-contain"
-                   onError={(e) => { e.currentTarget.src = "https://via.placeholder.com/600x600?text=No+Image"; }}
-                 />
-               ) : (
-                 <div className="flex h-full w-full items-center justify-center text-navy-400">
-                    <PackageX className="h-12 w-12" />
-                  </div>
-                )}
-
-               {product.badge && (
-                 <span className="absolute left-3 top-3 rounded-full bg-[#FFC928] px-3 py-1 text-[11px] font-semibold text-[#123B69]">
-                   {product.badge}
-                 </span>
-               )}
-
-               <button
-                 onClick={(e) => { e.stopPropagation(); console.log("Wishlist:", product); }}
-                 className="absolute right-3 top-3 z-10 rounded-full border bg-white p-2 shadow-sm transition hover:border-rose-300 touch-target"
-               >
-                 <FiHeart size={18} fill={saved ? "currentColor" : "none"} />
-               </button>
-
-               {images.length > 1 && (
                  <>
-                   <button
-                     onClick={(e) => { e.stopPropagation(); setCurrentImageIndex((i) => Math.max(0, i - 1)); }}
-                     className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow hover:bg-white touch-target"
-                     aria-label="Previous image"
+                   {/* Horizontal swipeable track */}
+                   <div
+                     className="flex transition-transform duration-300 ease-out"
+                     style={{ transform: `translateX(-${currentImageIndex * 100}%)` }}
                    >
-                     ‹
-                   </button>
+                     {images.map((image, index) => (
+                       <div
+                         key={index}
+                         className="w-full flex-shrink-0 flex items-center justify-center"
+                         style={{ minWidth: "100%" }}
+                       >
+                         <img
+                           src={image}
+                           alt={`${product.title} ${index + 1}`}
+                           className="aspect-[4/5] w-full object-contain select-none cursor-zoom-in"
+                           draggable={false}
+                           onClick={() => setZoomOpen(true)}
+                           onError={(e) => {
+                             e.currentTarget.src =
+                               "https://via.placeholder.com/600x600?text=No+Image";
+                           }}
+                         />
+                       </div>
+                     ))}
+                   </div>
+
+                   {product.badge && (
+                     <span className="absolute left-3 top-3 z-10 rounded-full bg-[#FFC928] px-3 py-1 text-[11px] font-semibold text-[#123B69]">
+                       {product.badge}
+                     </span>
+                   )}
+
                    <button
-                     onClick={(e) => { e.stopPropagation(); setCurrentImageIndex((i) => Math.min(images.length - 1, i + 1)); }}
-                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 shadow hover:bg-white"
-                     aria-label="Next image"
+                     onClick={(e) => {
+                       e.stopPropagation();
+                       console.log("Wishlist:", product);
+                     }}
+                     className="absolute right-3 top-3 z-10 rounded-full border bg-white p-2 shadow-sm transition hover:border-rose-300 touch-target"
                    >
-                     ›
+                     <FiHeart size={18} />
                    </button>
-                   <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-1 text-xs text-white">
-                     {currentImageIndex + 1}/{images.length}
-                   </span>
+
+                   {images.length > 1 && (
+                     <>
+                       <button
+                         onClick={(e) => {
+                           e.stopPropagation();
+                           goToImage(currentImageIndex - 1);
+                         }}
+                         disabled={currentImageIndex === 0}
+                         className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/90 p-2 shadow hover:bg-white disabled:opacity-40 touch-target"
+                         aria-label="Previous image"
+                       >
+                         ‹
+                       </button>
+                       <button
+                         onClick={(e) => {
+                           e.stopPropagation();
+                           goToImage(currentImageIndex + 1);
+                         }}
+                         disabled={currentImageIndex === images.length - 1}
+                         className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/80 p-2 shadow hover:bg-white disabled:opacity-40"
+                         aria-label="Next image"
+                       >
+                         ›
+                       </button>
+                       <span className="absolute bottom-2 right-2 z-10 rounded-full bg-black/60 px-2 py-1 text-xs text-white">
+                         {currentImageIndex + 1}/{images.length}
+                       </span>
+                     </>
+                   )}
                  </>
+               ) : (
+                 <div className="flex aspect-[4/5] w-full items-center justify-center text-navy-400">
+                   <PackageX className="h-12 w-12" />
+                 </div>
                )}
              </div>
 
+             {/* Dots indicator (mobile + desktop) */}
              {images.length > 1 && (
-               <div className="mt-4 flex gap-3 overflow-x-auto">
+               <div className="mt-3 flex items-center justify-center gap-1.5">
+                 {images.map((_, index) => (
+                   <button
+                     key={index}
+                     type="button"
+                     aria-label={`Go to image ${index + 1}`}
+                     onClick={() => goToImage(index)}
+                     className={`h-2 rounded-full transition-all ${
+                       currentImageIndex === index
+                         ? "w-5 bg-[#123B69]"
+                         : "w-2 bg-[#123B69]/25"
+                     }`}
+                   />
+                 ))}
+               </div>
+             )}
+
+             {/* Thumbnails - horizontal scrollable strip, not full grid */}
+             {images.length > 1 && (
+               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                  {images.map((image, index) => (
                    <button
                      key={index}
-                     onClick={() => setCurrentImageIndex(index)}
-                     className={`h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${
+                     onClick={() => goToImage(index)}
+                     className={`h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border-2 transition ${
                        currentImageIndex === index
-                         ? "border-purple-600"
+                         ? "border-[#123B69]"
                          : "border-gray-200"
                      }`}
                    >
@@ -236,7 +312,9 @@ export default function ProductDetails({ productDetails }) {
                        src={image}
                        alt=""
                        className="h-full w-full object-cover"
-                       onError={(e) => { e.currentTarget.style.display = "none"; }}
+                       onError={(e) => {
+                         e.currentTarget.style.display = "none";
+                       }}
                      />
                    </button>
                  ))}
@@ -251,7 +329,10 @@ export default function ProductDetails({ productDetails }) {
                onClick={() => setZoomOpen(false)}
              >
                <button
-                 onClick={(e) => { e.stopPropagation(); setCurrentImageIndex((i) => Math.max(0, i - 1)); }}
+                 onClick={(e) => {
+                   e.stopPropagation();
+                   goToImage(currentImageIndex - 1);
+                 }}
                  className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-3 text-white hover:bg-white/40"
                  aria-label="Previous"
                >
@@ -264,7 +345,10 @@ export default function ProductDetails({ productDetails }) {
                  onClick={(e) => e.stopPropagation()}
                />
                <button
-                 onClick={(e) => { e.stopPropagation(); setCurrentImageIndex((i) => Math.min(images.length - 1, i + 1)); }}
+                 onClick={(e) => {
+                   e.stopPropagation();
+                   goToImage(currentImageIndex + 1);
+                 }}
                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-3 text-white hover:bg-white/40"
                  aria-label="Next"
                >

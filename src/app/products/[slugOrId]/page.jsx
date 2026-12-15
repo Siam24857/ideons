@@ -54,18 +54,49 @@ export default async function ProductDetailsPage({ params }) {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* Product Images */}
           <div className="space-y-4">
+            {/* Main Image Slider */}
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-navy-50 shadow-sm">
-              {product.images?.[0] ? (
-                <img
-                  src={product.images[0]}
-                  alt={product.title}
-                  className="h-full w-full object-cover"
-                />
+              {product.images && product.images.length > 0 ? (
+                <div
+                  className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth scrollbar-hide"
+                  style={{
+                    WebkitOverflowScrolling: "touch",
+                    scrollbarWidth: "none",
+                    msOverflowStyle: "none",
+                  }}
+                >
+                  {product.images.map((image, index) => (
+                    <div
+                      key={index}
+                      className="relative h-full w-full flex-shrink-0 snap-center"
+                    >
+                      <img
+                        src={image}
+                        alt={`${product.title} - ${index + 1}`}
+                        className="h-full w-full object-cover"
+                        loading={index === 0 ? "eager" : "lazy"}
+                      />
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div className="flex h-full items-center justify-center text-navy-300">
                   <span className="text-2xl">📦</span>
                 </div>
               )}
+
+              {/* Dots Indicator */}
+              {product.images && product.images.length > 1 && (
+                <div className="pointer-events-none absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
+                  {product.images.map((_, index) => (
+                    <span
+                      key={index}
+                      className="h-1.5 w-1.5 rounded-full bg-white/70 shadow-sm"
+                    />
+                  ))}
+                </div>
+              )}
+
               {product.badge && (
                 <span className="absolute left-3 top-3 rounded-full bg-blue-500 px-2.5 py-1 text-xs font-semibold text-white">
                   {product.badge}
@@ -77,19 +108,6 @@ export default async function ProductDetailsPage({ params }) {
                 </span>
               )}
             </div>
-
-            {product.images && product.images.length > 1 && (
-              <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                {product.images.map((image, index) => (
-                  <img
-                    key={index}
-                    src={image}
-                    alt=""
-                    className="aspect-square overflow-hidden rounded-xl bg-navy-50 object-cover cursor-pointer hover:border-blue-400 transition"
-                  />
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Product Info */}
@@ -129,10 +147,13 @@ export default async function ProductDetailsPage({ params }) {
 
             {/* Price */}
             <div className="mt-2 flex items-center gap-4">
-              <Price value={effectivePrice} regular={hasDiscount ? product.oldPrice : undefined} symbol={symbol} size="lg" />
-              {hasDiscount && (
-                <Badge tone="brand">-{discountPercent}%</Badge>
-              )}
+              <Price
+                value={effectivePrice}
+                regular={hasDiscount ? product.oldPrice : undefined}
+                symbol={symbol}
+                size="lg"
+              />
+              {hasDiscount && <Badge tone="brand">-{discountPercent}%</Badge>}
             </div>
 
             {/* Description */}
@@ -147,7 +168,10 @@ export default async function ProductDetailsPage({ params }) {
                 <h2 className="mb-3 text-lg font-bold text-navy-950">Key Features</h2>
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {product.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-2 text-sm text-navy-600">
+                    <li
+                      key={feature}
+                      className="flex items-center gap-2 text-sm text-navy-600"
+                    >
                       <span className="text-blue-500">✓</span>
                       {feature}
                     </li>
@@ -165,7 +189,7 @@ export default async function ProductDetailsPage({ params }) {
           </div>
         </div>
 
-         {/* Reviews */}
+        {/* Reviews */}
         {product.reviews && product.reviews.length > 0 && (
           <section className="mt-12 border-t border-navy-100 pt-8">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -174,7 +198,10 @@ export default async function ProductDetailsPage({ params }) {
               </h2>
               <div className="space-y-6">
                 {product.reviews.map((review, index) => (
-                  <div key={index} className="border-b border-navy-100 pb-6 last:border-0">
+                  <div
+                    key={index}
+                    className="border-b border-navy-100 pb-6 last:border-0"
+                  >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-600">
@@ -186,14 +213,20 @@ export default async function ProductDetailsPage({ params }) {
                           </h3>
                           <p className="text-xs text-navy-400">
                             {review.date
-                              ? new Date(review.date).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })
+                              ? new Date(review.date).toLocaleDateString("en-GB", {
+                                  day: "2-digit",
+                                  month: "long",
+                                  year: "numeric",
+                                })
                               : "Recently"}
                           </p>
                         </div>
                       </div>
                       <div className="flex text-yellow-500">
                         {[1, 2, 3, 4, 5].map((star) => (
-                          <span key={star}>{star <= (review.rating || 0) ? "★" : "☆"}</span>
+                          <span key={star}>
+                            {star <= (review.rating || 0) ? "★" : "☆"}
+                          </span>
                         ))}
                       </div>
                     </div>
@@ -213,7 +246,12 @@ export default async function ProductDetailsPage({ params }) {
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-xl font-bold text-navy-950">Related products</h2>
-                <Link href={`/products?category=${encodeURIComponent(product.categorySlug || product.category)}`} className="text-sm font-semibold text-navy-900 hover:text-blue-600">
+                <Link
+                  href={`/products?category=${encodeURIComponent(
+                    product.categorySlug || product.category
+                  )}`}
+                  className="text-sm font-semibold text-navy-900 hover:text-blue-600"
+                >
                   View all →
                 </Link>
               </div>
@@ -229,4 +267,3 @@ export default async function ProductDetailsPage({ params }) {
     </div>
   );
 }
-
