@@ -305,12 +305,13 @@ export default function AddressesPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-navy-600 mb-1">
-                House / road / apartment
+                House / road / street number
               </label>
               <input
                 name="houseInfo"
                 value={form.houseInfo}
                 onChange={handleChange}
+                required
                 placeholder="e.g. House 12, Road 4"
                 className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
               />

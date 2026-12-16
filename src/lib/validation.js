@@ -25,6 +25,17 @@ const phoneSchema = z
   .max(20, "Phone number is too long")
   .regex(/^[0-9+\-\s()]+$/, "Phone number may only contain digits and + - ( )");
 
+/** Bangladesh delivery phone: 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX. */
+const addressPhoneSchema = z
+  .string()
+  .trim()
+  .min(1, "Phone number is required")
+  .max(20, "Phone number is too long")
+  .refine(
+    (value) => /^(?:\+?88)?01[3-9]\d{8}$/.test(value.replace(/[\s\-()]/g, "")),
+    "Enter a valid phone number (e.g. 01XXXXXXXXX)"
+  );
+
 const emailSchema = z
   .string()
   .trim()
@@ -123,14 +134,18 @@ export const wishlistSchema = z.object({ productId: objectId });
 
 export const addressSchema = z.object({
   fullName: z.string().trim().min(2, "Recipient name is required").max(80),
-  phone: phoneSchema,
+  phone: addressPhoneSchema,
   email: emailSchema.optional().or(z.literal("")).default(""),
   country: z.string().trim().min(2).max(60).default("Bangladesh"),
   division: z.string().trim().min(2, "Division is required").max(60),
   district: z.string().trim().min(2, "District is required").max(60),
   city: z.string().trim().min(1, "City / area is required").max(80),
   streetAddress: z.string().trim().min(5, "Street address is required").max(300),
-  houseInfo: z.string().trim().max(200).optional().or(z.literal("")),
+  houseInfo: z
+    .string()
+    .trim()
+    .min(1, "House / road / street number is required")
+    .max(200),
   postalCode: z
     .string()
     .trim()

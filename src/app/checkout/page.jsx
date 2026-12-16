@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FiAlertCircle, FiUser } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle, FiUser } from "react-icons/fi";
 import { api, errorMessage, getIdempotencyKey, clearIdempotencyKey } from "@/lib/api-client";
 import toast from "react-hot-toast";
 import { Button, LinkButton, Spinner } from "@/components/ui/Buttons";
@@ -19,6 +19,247 @@ const PAYMENT_LOGOS = {
   bkash:
     "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSn1CM8Wb8bQ0y7fAMdfMHRSWV3yRpnH5V89pHEw4PC3g&s=10",
 };
+
+const REQUIRED_ADDRESS_FIELDS = [
+  "fullName",
+  "phone",
+  "division",
+  "district",
+  "city",
+  "streetAddress",
+  "houseInfo",
+];
+
+const ADDRESS_FIELD_ORDER = [
+  "fullName",
+  "phone",
+  "email",
+  "division",
+  "district",
+  "city",
+  "streetAddress",
+  "houseInfo",
+  "postalCode",
+  "deliveryInstructions",
+  "label",
+];
+
+const MESSAGES = {
+  required: {
+    en: "This field is required.",
+    bn: "এই ঘরটি পূরণ করা বাধ্যতামূলক।",
+  },
+  tooShort: {
+    en: "Please enter at least 2 characters.",
+    bn: "অনুগ্রহ করে কমপক্ষে ২টি অক্ষর লিখুন।",
+  },
+  phoneInvalid: {
+    en: "Enter a valid phone number (e.g. 01XXXXXXXXX).",
+    bn: "সঠিক মোবাইল নম্বর দিন (উদাহরণ: 01XXXXXXXXX)।",
+  },
+  streetTooShort: {
+    en: "Please enter your full street address (at least 5 characters).",
+    bn: "অনুগ্রহ করে আপনার সম্পূর্ণ স্ট্রিট অ্যাড্রেস লিখুন (কমপক্ষে ৫টি অক্ষর)।",
+  },
+  emailInvalid: {
+    en: "Enter a valid email address.",
+    bn: "সঠিক ইমেইল ঠিকানা দিন।",
+  },
+  postalInvalid: {
+    en: "Enter a valid 4-digit postal code.",
+    bn: "সঠিক ৪ ডিজিটের পোস্টাল কোড দিন।",
+  },
+  noAddress: {
+    en: "Please save your delivery address before placing your order. Fill in all required address details, click Save Address, and then click Checkout again to complete your order.",
+    bn: "অর্ডার সম্পন্ন করার আগে অনুগ্রহ করে আপনার ডেলিভারি অ্যাড্রেস সেভ করুন। প্রয়োজনীয় তথ্যগুলো পূরণ করে 'Save Address' বাটনে ক্লিক করুন। এরপর আবার Checkout বাটনে ক্লিক করে আপনার অর্ডার সম্পন্ন করুন।",
+  },
+  incompleteSavedAddress: {
+    en: "Your saved delivery address is incomplete. Please add a complete delivery address before placing your order.",
+    bn: "আপনার সেভ করা ডেলিভারি অ্যাড্রেসটি সম্পূর্ণ নয়। অর্ডার করার আগে অনুগ্রহ করে একটি সম্পূর্ণ ডেলিভারি অ্যাড্রেস যোগ করুন।",
+  },
+  noAddressOnLoad: {
+    en: "You do not have a saved delivery address yet. Please add one below to continue checkout.",
+    bn: "আপনার এখনও কোনো সেভ করা ডেলিভারি অ্যাড্রেস নেই। চেকআউট চালিয়ে যেতে অনুগ্রহ করে নিচে একটি অ্যাড্রেস যোগ করুন।",
+  },
+  addressSaved: {
+    en: "Your delivery address has been saved successfully!",
+    bn: "আপনার ডেলিভারি অ্যাড্রেস সফলভাবে সেভ হয়েছে!",
+  },
+  addressIncomplete: {
+    en: "Please complete all required address fields and fix the highlighted errors.",
+    bn: "অনুগ্রহ করে সব প্রয়োজনীয় অ্যাড্রেস ঘর পূরণ করুন এবং চিহ্নিত ত্রুটিগুলো ঠিক করুন।",
+  },
+  addressSaveFailed: {
+    en: "Failed to save address. Please try again.",
+    bn: "অ্যাড্রেস সেভ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+  },
+  addressFixFields: {
+    en: "Please correct the highlighted address fields and try again.",
+    bn: "অনুগ্রহ করে চিহ্নিত অ্যাড্রেস ঘরগুলো ঠিক করে আবার চেষ্টা করুন।",
+  },
+  loginRequired: {
+    en: "Please sign in to save your address.",
+    bn: "অ্যাড্রেস সেভ করতে অনুগ্রহ করে সাইন ইন করুন।",
+  },
+  paymentRequired: {
+    en: "Please select a payment method before placing your order.",
+    bn: "অর্ডার করার আগে অনুগ্রহ করে একটি পেমেন্ট পদ্ধতি নির্বাচন করুন।",
+  },
+  cartEmpty: {
+    en: "Your cart is empty. Please add products before checking out.",
+    bn: "আপনার কার্ট খালি। চেকআউট করার আগে অনুগ্রহ করে পণ্য যোগ করুন।",
+  },
+  cartIssue: {
+    en: "Your cart contains an unavailable item or insufficient stock. Please review your cart before placing the order.",
+    bn: "আপনার কার্টে কিছু পণ্য পাওয়া যাচ্ছে না বা স্টক পর্যাপ্ত নয়। অর্ডার করার আগে কার্ট পর্যালোচনা করুন।",
+  },
+  orderFailed: {
+    en: "Failed to place order. Please try again.",
+    bn: "অর্ডার সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+  },
+  processingError: {
+    en: "Unable to process order. Please try again.",
+    bn: "অর্ডার প্রক্রিয়া করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+  },
+};
+
+function createEmptyAddressForm() {
+  return {
+    fullName: "",
+    phone: "",
+    email: "",
+    division: "",
+    district: "",
+    city: "",
+    streetAddress: "",
+    houseInfo: "",
+    postalCode: "",
+    deliveryInstructions: "",
+    label: "",
+  };
+}
+
+function normalizePhone(value) {
+  return String(value || "").replace(/[\s\-()]/g, "");
+}
+
+function bilingualText(message) {
+  if (!message) return "";
+  return message.bn ? `${message.en} ${message.bn}` : message.en || "";
+}
+
+function validateAddressField(name, value) {
+  const trimmed = String(value ?? "").trim();
+
+  if (REQUIRED_ADDRESS_FIELDS.includes(name) && !trimmed) {
+    return MESSAGES.required;
+  }
+
+  switch (name) {
+    case "fullName":
+    case "district":
+      if (trimmed.length < 2) return MESSAGES.tooShort;
+      return null;
+    case "division":
+      if (trimmed.length < 2) return MESSAGES.required;
+      return null;
+    case "phone":
+      if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(normalizePhone(trimmed))) {
+        return MESSAGES.phoneInvalid;
+      }
+      return null;
+    case "city":
+    case "houseInfo":
+      return null;
+    case "streetAddress":
+      if (trimmed.length < 5) return MESSAGES.streetTooShort;
+      return null;
+    case "email":
+      if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        return MESSAGES.emailInvalid;
+      }
+      return null;
+    case "postalCode":
+      if (trimmed && !/^\d{4}$/.test(trimmed)) {
+        return MESSAGES.postalInvalid;
+      }
+      return null;
+    default:
+      return null;
+  }
+}
+
+function validateAddressForm(data) {
+  const errors = {};
+  for (const field of ADDRESS_FIELD_ORDER) {
+    const error = validateAddressField(field, data[field]);
+    if (error) errors[field] = error;
+  }
+  return errors;
+}
+
+function isSavedAddressComplete(address) {
+  if (!address) return false;
+  return REQUIRED_ADDRESS_FIELDS.every((field) =>
+    Boolean(String(address[field] || "").trim())
+  );
+}
+
+function mapServerFieldErrors(details) {
+  const mapped = {};
+  for (const [field, message] of Object.entries(details || {})) {
+    if (!ADDRESS_FIELD_ORDER.includes(field)) continue;
+    const text = typeof message === "string" ? message : MESSAGES.required.en;
+    let bn = MESSAGES.required.bn;
+    if (/phone/i.test(field) && !/required/i.test(text)) {
+      bn = MESSAGES.phoneInvalid.bn;
+    } else if (/email/i.test(field) && !/required/i.test(text)) {
+      bn = MESSAGES.emailInvalid.bn;
+    } else if (/postalCode/i.test(field) && !/required/i.test(text)) {
+      bn = MESSAGES.postalInvalid.bn;
+    }
+    mapped[field] = { en: text, bn };
+  }
+  return mapped;
+}
+
+function BilingualNotice({ message, tone = "error", className = "" }) {
+  if (!message) return null;
+  const tones = {
+    error: "border-rose-200 bg-rose-50 text-rose-800",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    info: "border-blue-200 bg-blue-50 text-blue-800",
+  };
+  const Icon = tone === "success" ? FiCheckCircle : FiAlertCircle;
+  return (
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={`rounded-lg border p-3 sm:p-4 ${tones[tone] || tones.error} ${className}`}
+    >
+      <div className="flex items-start gap-2">
+        <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 text-sm leading-relaxed">
+          <p className="font-semibold">{message.en}</p>
+          <p className="mt-1" lang="bn">
+            {message.bn}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FieldError({ error }) {
+  if (!error) return null;
+  return (
+    <p className="mt-1.5 text-xs font-medium leading-relaxed text-red-600" role="alert">
+      <span className="block">{error.en}</span>
+      <span className="block" lang="bn">
+        {error.bn}
+      </span>
+    </p>
+  );
+}
 
 function subscribeToLocation(callback) {
   window.addEventListener("popstate", callback);
@@ -38,24 +279,54 @@ export default function CheckoutPage() {
   const [checkoutData, setCheckoutData] = useState(null);
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState("");
-  const [newAddress, setNewAddress] = useState(null);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [savingAddress, setSavingAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [formError, setFormError] = useState(null);
-  const [formData, setFormData] = useState({
-    fullName: "",
-    phone: "",
-    email: "",
-    division: "",
-    district: "",
-    city: "",
-    streetAddress: "",
-    houseInfo: "",
-    postalCode: "",
-    deliveryInstructions: "",
-    label: "",
-  });
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [addressNotice, setAddressNotice] = useState(null);
+  const [addressHighlighted, setAddressHighlighted] = useState(false);
+  const [paymentError, setPaymentError] = useState(null);
+  const [cartError, setCartError] = useState(null);
+  const [formData, setFormData] = useState(createEmptyAddressForm);
+
+  const submittingRef = useRef(false);
+  const addressSectionRef = useRef(null);
+  const addressFormRef = useRef(null);
+  const paymentSectionRef = useRef(null);
+  const itemsSectionRef = useRef(null);
+  const highlightTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    },
+    []
+  );
+
+  const flashAddressHighlight = useCallback(() => {
+    setAddressHighlighted(true);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => setAddressHighlighted(false), 4500);
+  }, []);
+
+  const scrollToSection = useCallback((ref) => {
+    setTimeout(() => {
+      ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }, []);
+
+  const focusAddressField = useCallback((field) => {
+    setTimeout(() => {
+      const input = addressFormRef.current?.querySelector(`[name="${field}"]`);
+      if (input) {
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.focus({ preventScroll: true });
+      } else {
+        addressSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 60);
+  }, []);
 
   const idempotencyKey = getIdempotencyKey();
   const { buyNowItems, buyNowError } = useMemo(() => {
@@ -123,7 +394,17 @@ export default function CheckoutPage() {
       if (cancelled) return;
 
       if (checkoutRes?.ok) {
-        setCheckoutData(checkoutRes.data);
+        const data = checkoutRes.data;
+        setCheckoutData(data);
+        const codOk = data.settings?.codEnabled !== false;
+        const bkashOk = data.settings?.bkashEnabled === true;
+        setPaymentMethod((prev) => {
+          if (prev === "cod" && codOk) return prev;
+          if (prev === "bkash" && bkashOk) return prev;
+          if (codOk) return "cod";
+          if (bkashOk) return "bkash";
+          return "";
+        });
       } else {
         const message = errorMessage(checkoutRes);
         setFormError(message);
@@ -131,10 +412,19 @@ export default function CheckoutPage() {
       }
 
       if (addressesRes?.ok) {
-        setAddresses(addressesRes.data.items || []);
         const items = addressesRes.data.items || [];
+        setAddresses(items);
         const defaultAddr = items.find((a) => a.isDefault);
-        setSelectedAddressId(defaultAddr ? defaultAddr._id : (items[0] ? items[0]._id : ""));
+        if (items.length === 0) {
+          setSelectedAddressId("");
+          setShowNewAddressForm(true);
+          setAddressNotice({ tone: "info", ...MESSAGES.noAddressOnLoad });
+        } else {
+          setSelectedAddressId(defaultAddr ? defaultAddr._id : items[0]._id);
+        }
+      } else {
+        // If addresses could not be loaded, still let the customer add one.
+        setShowNewAddressForm(true);
       }
 
       setLoading(false);
@@ -192,14 +482,13 @@ export default function CheckoutPage() {
     );
   }
 
-  const { cart, totals, settings, shippingAddress, division } = checkoutData;
+  const { cart, totals, settings, division } = checkoutData;
   const codEnabled = settings?.codEnabled !== false;
   const bkashEnabled = settings?.bkashEnabled === true;
   const currencySymbol = settings?.currencySymbol || "৳";
 
   const selectedAddress = addresses.find((a) => a._id === selectedAddressId);
   const usingNewAddress = showNewAddressForm && !selectedAddressId;
-  const activeAddress = usingNewAddress ? newAddress : selectedAddress;
 
   // Live delivery charge based on the active division/district so the summary
   // reflects Dhaka (70 BDT) vs outside (130 BDT) as the user changes inputs.
@@ -222,50 +511,147 @@ export default function CheckoutPage() {
       : Number(settings?.deliveryChargeOutsideDhaka) || 130;
   const displayTotal = itemsTotalNum + displayDelivery;
 
+  /* Exactly two customer-facing payment methods: Cash on Delivery and the
+   * manual bKash merchant-number payment. */
+  const paymentMethods = [
+    {
+      value: "cod",
+      label: "Cash on Delivery (COD)",
+      description: "Pay when you receive your order.",
+      logo: PAYMENT_LOGOS.cod,
+      logoAlt: "Cash on Delivery",
+      enabled: codEnabled,
+    },
+    {
+      value: "bkash",
+      label: "bKash Payment",
+      description:
+        "Send the exact amount to our bKash Merchant Number, then submit your Transaction ID for admin verification.",
+      logo: PAYMENT_LOGOS.bkash,
+      logoAlt: "bKash Payment",
+      enabled: bkashEnabled,
+    },
+  ];
+
+  const openAddressFormForCheckout = (notice, { validateForm = false } = {}) => {
+    setShowNewAddressForm(true);
+    setSelectedAddressId("");
+    setAddressNotice(notice);
+    flashAddressHighlight();
+
+    let firstInvalidField = null;
+    if (validateForm) {
+      const errors = validateAddressForm(formData);
+      setFieldErrors(errors);
+      firstInvalidField = ADDRESS_FIELD_ORDER.find((field) => errors[field]) || null;
+    } else {
+      setFieldErrors({});
+    }
+
+    setTimeout(() => {
+      if (firstInvalidField) {
+        const input = addressFormRef.current?.querySelector(
+          `[name="${firstInvalidField}"]`
+        );
+        if (input) {
+          input.scrollIntoView({ behavior: "smooth", block: "center" });
+          input.focus({ preventScroll: true });
+          return;
+        }
+      }
+      addressSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  };
+
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
+    if (submittingRef.current || submitting) return;
     setFormError(null);
+    setPaymentError(null);
+    setCartError(null);
+
+    const savedAddress = addresses.find((a) => a._id === selectedAddressId);
+    if (!savedAddress) {
+      openAddressFormForCheckout(
+        { tone: "error", ...MESSAGES.noAddress },
+        { validateForm: true }
+      );
+      return;
+    }
+    if (!isSavedAddressComplete(savedAddress)) {
+      openAddressFormForCheckout(
+        { tone: "error", ...MESSAGES.incompleteSavedAddress },
+        { validateForm: false }
+      );
+      return;
+    }
+
+    const cartItems = Array.isArray(cart?.items) ? cart.items : [];
+    const hasCartIssue =
+      cart?.hasIssues === true ||
+      cartItems.some(
+        (item) =>
+          (item.availability && item.availability !== "ok") ||
+          (Number.isFinite(Number(item.stock)) &&
+            Number(item.quantity) > Number(item.stock))
+      );
+    if (!cartItems.length) {
+      const message = { tone: "error", ...MESSAGES.cartEmpty };
+      setCartError(message);
+      toast.error(bilingualText(message));
+      scrollToSection(itemsSectionRef);
+      return;
+    }
+    if (hasCartIssue) {
+      const message = { tone: "error", ...MESSAGES.cartIssue };
+      setCartError(message);
+      toast.error(bilingualText(message));
+      scrollToSection(itemsSectionRef);
+      return;
+    }
+
+    const method = paymentMethods.find((m) => m.value === paymentMethod);
+    if (!paymentMethod || !method || !method.enabled) {
+      const message = { tone: "error", ...MESSAGES.paymentRequired };
+      setPaymentError(message);
+      toast.error(bilingualText(message));
+      scrollToSection(paymentSectionRef);
+      return;
+    }
 
     if (!idempotencyKey) {
-      toast.error("Unable to process order. Please try again.");
+      toast.error(bilingualText(MESSAGES.processingError));
       return;
     }
 
-    const addressPayload = activeAddress || null;
-    const addressIdPayload = usingNewAddress ? "" : selectedAddressId;
-
-    if (!addressIdPayload && !addressPayload) {
-      setFormError("Please select or enter a delivery address.");
-      return;
-    }
-
-    // Validate new address fields if entering new
-    if (usingNewAddress) {
-      const required = ["fullName", "phone", "division", "district", "city", "streetAddress"];
-      const missing = required.filter((k) => !formData[k]);
-      if (missing.length > 0) {
-        setFormError("Please fill in all required address fields.");
-        return;
-      }
-    }
-
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const result = await api.post("/api/checkout", {
         idempotencyKey,
         items: buyNowItems || undefined,
-        addressId: addressIdPayload,
-        address: usingNewAddress ? addressPayload : undefined,
+        addressId: savedAddress._id,
         paymentMethod,
         notes: formData.deliveryInstructions || undefined,
       });
 
-      clearIdempotencyKey();
-
       if (!result.ok) {
-        setFormError(errorMessage(result));
+        if (
+          result.code === "BAD_REQUEST" &&
+          /address/i.test(result.message || "")
+        ) {
+          openAddressFormForCheckout(
+            { tone: "error", ...MESSAGES.incompleteSavedAddress },
+            { validateForm: false }
+          );
+        }
+        const message = errorMessage(result);
+        setFormError(message);
+        toast.error(message);
         return;
       }
+
+      clearIdempotencyKey();
 
       const { order, duplicate } = result.data;
 
@@ -291,8 +677,10 @@ export default function CheckoutPage() {
       toast.success("Order placed successfully!");
       router.push(`/account/orders/${order.orderNumber}`);
     } catch {
-      setFormError("Failed to place order. Please try again.");
+      setFormError(MESSAGES.orderFailed.en);
+      toast.error(bilingualText(MESSAGES.orderFailed));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -300,25 +688,41 @@ export default function CheckoutPage() {
   const handleNewAddressChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    setNewAddress((prev) => ({
-      ...prev,
-      [name]: value,
-      country: "Bangladesh",
-    }));
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const nextError = validateAddressField(name, value);
+      if (!nextError) {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      }
+      return { ...prev, [name]: nextError };
+    });
   };
 
   const handleSaveAddress = async () => {
+    if (savingAddress) return;
     if (!user) {
-      toast.error("Please log in to save your address.");
+      const message = { tone: "error", ...MESSAGES.loginRequired };
+      setAddressNotice(message);
+      toast.error(bilingualText(message));
       return;
     }
-    const required = ["fullName", "phone", "division", "district", "city", "streetAddress"];
-    for (const f of required) {
-      if (!String(formData[f] || "").trim()) {
-        toast.error("Please complete all required fields.");
-        return;
-      }
+
+    const errors = validateAddressForm(formData);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setAddressNotice({ tone: "error", ...MESSAGES.addressIncomplete });
+      flashAddressHighlight();
+      const firstInvalidField =
+        ADDRESS_FIELD_ORDER.find((field) => errors[field]) || null;
+      if (firstInvalidField) focusAddressField(firstInvalidField);
+      else scrollToSection(addressSectionRef);
+      return;
     }
+
+    setFieldErrors({});
+    setAddressNotice(null);
     setSavingAddress(true);
     try {
       const payload = {
@@ -338,48 +742,93 @@ export default function CheckoutPage() {
       };
       const result = await api.post("/api/addresses", payload);
       if (!result || !result.ok) {
-        toast.error(result?.message || "Failed to save address. Please try again.");
+        if (result?.details) {
+          const serverErrors = mapServerFieldErrors(result.details);
+          setFieldErrors(serverErrors);
+          setAddressNotice({
+            tone: "error",
+            en: result.message || MESSAGES.addressFixFields.en,
+            bn: MESSAGES.addressFixFields.bn,
+          });
+          flashAddressHighlight();
+          const firstInvalidField =
+            ADDRESS_FIELD_ORDER.find((field) => serverErrors[field]) || null;
+          if (firstInvalidField) focusAddressField(firstInvalidField);
+          else scrollToSection(addressSectionRef);
+          return;
+        }
+        const message = {
+          tone: "error",
+          en: result?.message || MESSAGES.addressSaveFailed.en,
+          bn: MESSAGES.addressSaveFailed.bn,
+        };
+        setAddressNotice(message);
+        toast.error(bilingualText(message));
         return;
       }
+
       const saved = result.data?.address || result.data;
-      if (!saved) {
-        toast.error("Failed to save address. Please try again.");
+      if (!saved || !saved._id) {
+        const message = { tone: "error", ...MESSAGES.addressSaveFailed };
+        setAddressNotice(message);
+        toast.error(bilingualText(message));
         return;
       }
-      const serialized = { ...saved, _id: saved._id ? String(saved._id) : saved._id };
-      setAddresses((prev) => [serialized, ...prev]);
+
+      const serialized = { ...saved, _id: String(saved._id) };
+      setAddresses((prev) => [
+        serialized,
+        ...prev.filter((a) => String(a._id) !== serialized._id),
+      ]);
       setSelectedAddressId(serialized._id);
       setShowNewAddressForm(false);
-      setNewAddress(null);
-      toast.success("Address saved successfully.");
-    } catch (err) {
-      toast.error("Failed to save address. Please try again.");
+      setFieldErrors({});
+      setFormData(createEmptyAddressForm());
+      setAddressNotice({
+        tone: "success",
+        ...MESSAGES.addressSaved,
+      });
+      flashAddressHighlight();
+      toast.success(bilingualText(MESSAGES.addressSaved));
+    } catch {
+      const message = { tone: "error", ...MESSAGES.addressSaveFailed };
+      setAddressNotice(message);
+      toast.error(bilingualText(message));
     } finally {
       setSavingAddress(false);
     }
   };
 
-  /* Exactly two customer-facing payment methods: Cash on Delivery and the
-   * manual bKash merchant-number payment. */
-  const paymentMethods = [
-    {
-      value: "cod",
-      label: "Cash on Delivery (COD)",
-      description: "Pay when you receive your order.",
-      logo: PAYMENT_LOGOS.cod,
-      logoAlt: "Cash on Delivery",
-      enabled: codEnabled,
-    },
-    {
-      value: "bkash",
-      label: "bKash Payment",
-      description:
-        "Send the exact amount to our bKash Merchant Number, then submit your Transaction ID for admin verification.",
-      logo: PAYMENT_LOGOS.bkash,
-      logoAlt: "bKash Payment",
-      enabled: bkashEnabled,
-    },
-  ];
+  const handleSelectSavedAddress = (addr) => {
+    setSelectedAddressId(addr._id);
+    setShowNewAddressForm(false);
+    setFieldErrors({});
+    setAddressNotice(null);
+    setAddressHighlighted(false);
+  };
+
+  const handleToggleNewAddress = () => {
+    if (showNewAddressForm && addresses.length > 0) {
+      const fallback = addresses.find((a) => a.isDefault) || addresses[0];
+      setShowNewAddressForm(false);
+      setSelectedAddressId(fallback ? fallback._id : "");
+      setFieldErrors({});
+      setAddressNotice(null);
+      setAddressHighlighted(false);
+    } else {
+      setShowNewAddressForm(true);
+      setSelectedAddressId("");
+      setFieldErrors({});
+      setAddressNotice(null);
+    }
+  };
+
+  const inputClass = (name) =>
+    `w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 outline-none transition ${
+      fieldErrors[name]
+        ? "border-2 border-red-500 bg-red-50/30 focus:border-red-500 focus:ring-2 focus:ring-red-200"
+        : "border-navy-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+    }`;
 
   return (
     <div className="min-h-screen bg-white">
@@ -406,12 +855,20 @@ export default function CheckoutPage() {
           {/* Left: Items + Address + Payment */}
           <div className="space-y-6">
             {/* Order Items */}
-            <div className="rounded-xl border border-navy-100 bg-white p-6 shadow-sm">
+            <div
+              ref={itemsSectionRef}
+              className="scroll-mt-24 rounded-xl border border-navy-100 bg-white p-4 sm:p-6 shadow-sm"
+            >
               <h2 className="mb-4 text-lg font-bold text-navy-950">Order Items</h2>
+              <BilingualNotice
+                message={cartError}
+                tone={cartError?.tone}
+                className="mb-4"
+              />
               <div className="space-y-4">
                 {cart.items.map((item) => (
                   <div key={item._id} className="flex gap-3">
-                    <div className="h-16 w-16 shrnavy-0 overflow-hidden rounded-lg bg-navy-50">
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-navy-50">
                       {item.image ? (
                         <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
                       ) : (
@@ -440,8 +897,23 @@ export default function CheckoutPage() {
             </div>
 
             {/* Delivery Address */}
-            <div className="rounded-xl border border-navy-100 bg-white p-6 shadow-sm">
+            <div
+              ref={addressSectionRef}
+              className={`scroll-mt-24 rounded-xl border bg-white p-4 sm:p-6 shadow-sm transition-all duration-300 ${
+                addressHighlighted
+                  ? addressNotice?.tone === "success"
+                    ? "border-emerald-400 ring-4 ring-emerald-100"
+                    : "border-blue-400 ring-4 ring-blue-100"
+                  : "border-navy-100"
+              }`}
+            >
               <h2 className="mb-4 text-lg font-bold text-navy-950">Delivery Address</h2>
+
+              <BilingualNotice
+                message={addressNotice}
+                tone={addressNotice?.tone || "info"}
+                className="mb-4"
+              />
 
               <div className="space-y-3">
                 {addresses.length > 0 && (
@@ -451,12 +923,8 @@ export default function CheckoutPage() {
                       <button
                         key={addr._id}
                         type="button"
-                        onClick={() => {
-                          setSelectedAddressId(addr._id);
-                          setShowNewAddressForm(false);
-                          setNewAddress(null);
-                        }}
-                        className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
+                        onClick={() => handleSelectSavedAddress(addr)}
+                        className={`flex w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition ${
                           selectedAddressId === addr._id
                             ? "border-blue-500 bg-blue-50 text-blue-600"
                             : "border-navy-200 text-navy-700 hover:bg-navy-50"
@@ -466,13 +934,18 @@ export default function CheckoutPage() {
                           type="radio"
                           checked={selectedAddressId === addr._id}
                           readOnly
-                          className="h-4 w-4 text-blue-500"
+                          className="mt-1 h-4 w-4 shrink-0 text-blue-500"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium text-navy-900">{addr.fullName}</div>
                           <div className="text-xs text-navy-500">
+                            {addr.houseInfo ? `${addr.houseInfo}, ` : ""}
+                            {addr.streetAddress}
+                          </div>
+                          <div className="text-xs text-navy-500">
                             {addr.city}, {addr.district}, {addr.division}
                           </div>
+                          <div className="text-xs text-navy-400">{addr.phone}</div>
                         </div>
                         {addr.isDefault && (
                           <Badge tone="brand" size="sm">Default</Badge>
@@ -482,138 +955,215 @@ export default function CheckoutPage() {
                   </>
                 )}
 
-                <div className="pt-3 border-t border-navy-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowNewAddressForm(!showNewAddressForm);
-                      if (!showNewAddressForm) {
-                        setSelectedAddressId("");
-                        setNewAddress(null);
-                      }
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg border border-dashed border-navy-200 bg-navy-50 px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
-                  >
-                    {showNewAddressForm ? "Use saved address" : "+ Enter a new address"}
-                  </button>
-                </div>
+                {addresses.length > 0 && (
+                  <div className="pt-3 border-t border-navy-100">
+                    <button
+                      type="button"
+                      onClick={handleToggleNewAddress}
+                      className="flex w-full items-center gap-2 rounded-lg border border-dashed border-navy-200 bg-navy-50 px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
+                    >
+                      {showNewAddressForm ? "Use saved address" : "+ Enter a new address"}
+                    </button>
+                  </div>
+                )}
 
                 {showNewAddressForm && (
-                  <div className="mt-4 space-y-4">
+                  <div
+                    ref={addressFormRef}
+                    className={`mt-4 space-y-4 rounded-lg transition-all ${
+                      addressHighlighted ? "p-1 sm:p-2" : ""
+                    }`}
+                  >
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">Full Name *</label>
+                        <label htmlFor="address-fullName" className="mb-1 block text-xs font-medium text-navy-600">
+                          Customer / Receiver Name *
+                        </label>
                         <input
+                          id="address-fullName"
                           name="fullName"
                           value={formData.fullName}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          autoComplete="name"
+                          aria-invalid={Boolean(fieldErrors.fullName)}
+                          className={inputClass("fullName")}
                         />
+                        <FieldError error={fieldErrors.fullName} />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">Phone *</label>
+                        <label htmlFor="address-phone" className="mb-1 block text-xs font-medium text-navy-600">
+                          Phone Number *
+                        </label>
                         <input
+                          id="address-phone"
                           name="phone"
+                          type="tel"
+                          inputMode="tel"
                           value={formData.phone}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          autoComplete="tel"
+                          placeholder="01XXXXXXXXX"
+                          aria-invalid={Boolean(fieldErrors.phone)}
+                          className={inputClass("phone")}
                         />
+                        <FieldError error={fieldErrors.phone} />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">Email</label>
+                        <label htmlFor="address-email" className="mb-1 block text-xs font-medium text-navy-600">
+                          Email (optional)
+                        </label>
                         <input
+                          id="address-email"
                           name="email"
+                          type="email"
                           value={formData.email}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          autoComplete="email"
+                          aria-invalid={Boolean(fieldErrors.email)}
+                          className={inputClass("email")}
                         />
+                        <FieldError error={fieldErrors.email} />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">Division *</label>
+                        <label htmlFor="address-division" className="mb-1 block text-xs font-medium text-navy-600">
+                          Division *
+                        </label>
                         <select
+                          id="address-division"
                           name="division"
                           value={formData.division}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          aria-invalid={Boolean(fieldErrors.division)}
+                          className={inputClass("division")}
                         >
                           <option value="">Select division</option>
                           {BANGLADESH_DIVISIONS.map((d) => (
                             <option key={d} value={d}>{d}</option>
                           ))}
                         </select>
+                        <FieldError error={fieldErrors.division} />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">District *</label>
+                        <label htmlFor="address-district" className="mb-1 block text-xs font-medium text-navy-600">
+                          District *
+                        </label>
                         <input
+                          id="address-district"
                           name="district"
                           value={formData.district}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          aria-invalid={Boolean(fieldErrors.district)}
+                          className={inputClass("district")}
                         />
+                        <FieldError error={fieldErrors.district} />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">City / Area *</label>
+                        <label htmlFor="address-city" className="mb-1 block text-xs font-medium text-navy-600">
+                          City / Area *
+                        </label>
                         <input
+                          id="address-city"
                           name="city"
                           value={formData.city}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          aria-invalid={Boolean(fieldErrors.city)}
+                          className={inputClass("city")}
                         />
+                        <FieldError error={fieldErrors.city} />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="mb-1 block text-xs font-medium text-navy-600">Street Address *</label>
+                        <label htmlFor="address-streetAddress" className="mb-1 block text-xs font-medium text-navy-600">
+                          Full Address / Street Address *
+                        </label>
                         <input
+                          id="address-streetAddress"
                           name="streetAddress"
                           value={formData.streetAddress}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
-                          placeholder="House/Flat, Road, Block, Landmark"
+                          placeholder="Area, Block, Landmark"
+                          aria-invalid={Boolean(fieldErrors.streetAddress)}
+                          className={inputClass("streetAddress")}
                         />
+                        <FieldError error={fieldErrors.streetAddress} />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">House / Flat</label>
+                        <label htmlFor="address-houseInfo" className="mb-1 block text-xs font-medium text-navy-600">
+                          House / Road / Street Number *
+                        </label>
                         <input
+                          id="address-houseInfo"
                           name="houseInfo"
                           value={formData.houseInfo}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          placeholder="e.g. House 12, Road 4"
+                          aria-invalid={Boolean(fieldErrors.houseInfo)}
+                          className={inputClass("houseInfo")}
                         />
+                        <FieldError error={fieldErrors.houseInfo} />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-navy-600">Postal Code</label>
+                        <label htmlFor="address-postalCode" className="mb-1 block text-xs font-medium text-navy-600">
+                          Postal Code (optional)
+                        </label>
                         <input
+                          id="address-postalCode"
                           name="postalCode"
+                          inputMode="numeric"
                           value={formData.postalCode}
                           onChange={handleNewAddressChange}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          placeholder="e.g. 1200"
+                          aria-invalid={Boolean(fieldErrors.postalCode)}
+                          className={inputClass("postalCode")}
                         />
+                        <FieldError error={fieldErrors.postalCode} />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="mb-1 block text-xs font-medium text-navy-600">Delivery Instructions</label>
+                        <label htmlFor="address-deliveryInstructions" className="mb-1 block text-xs font-medium text-navy-600">
+                          Delivery Instructions (optional)
+                        </label>
                         <textarea
+                          id="address-deliveryInstructions"
                           name="deliveryInstructions"
                           value={formData.deliveryInstructions}
                           onChange={handleNewAddressChange}
                           rows={2}
-                          className="w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-sm text-navy-900 outline-none focus:border-blue-500"
+                          className={inputClass("deliveryInstructions")}
                         />
+                        <FieldError error={fieldErrors.deliveryInstructions} />
                       </div>
-                      <div className="sm:col-span-2 flex gap-3">
+                      <div className="sm:col-span-2">
+                        <label htmlFor="address-label" className="mb-1 block text-xs font-medium text-navy-600">
+                          Label (optional)
+                        </label>
+                        <input
+                          id="address-label"
+                          name="label"
+                          value={formData.label}
+                          onChange={handleNewAddressChange}
+                          placeholder="Home / Office"
+                          className={inputClass("label")}
+                        />
+                        <FieldError error={fieldErrors.label} />
+                      </div>
+                      <div className="sm:col-span-2 flex flex-col-reverse gap-3 sm:flex-row">
                         <button
                           type="button"
                           onClick={handleSaveAddress}
                           disabled={savingAddress}
-                          className="flex-1 rounded-lg bg-[#FFC928] px-4 py-2 text-sm font-bold text-[#123B69] transition hover:bg-[#FFD84D] disabled:opacity-60"
+                          className="w-full flex-1 rounded-lg bg-[#FFC928] px-4 py-2.5 text-sm font-bold text-[#123B69] transition hover:bg-[#FFD84D] disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          {savingAddress ? "Saving…" : "Save Address"}
+                          {savingAddress ? "Saving… / সেভ হচ্ছে…" : "Save Address"}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowNewAddressForm(false)}
-                          className="rounded-lg border border-[#EAEDED] bg-white px-4 py-2 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA]"
-                        >
-                          Cancel
-                        </button>
+                        {addresses.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleToggleNewAddress}
+                            disabled={savingAddress}
+                            className="w-full rounded-lg border border-[#EAEDED] bg-white px-4 py-2.5 text-sm font-medium text-[#172337] hover:bg-[#F5F7FA] disabled:opacity-60 sm:w-auto"
+                          >
+                            Cancel
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -622,8 +1172,16 @@ export default function CheckoutPage() {
             </div>
 
             {/* Payment Method */}
-            <div className="rounded-xl border border-navy-100 bg-white p-6 shadow-sm">
+            <div
+              ref={paymentSectionRef}
+              className="scroll-mt-24 rounded-xl border border-navy-100 bg-white p-4 sm:p-6 shadow-sm"
+            >
               <h2 className="mb-4 text-lg font-bold text-navy-950">Payment Method</h2>
+              <BilingualNotice
+                message={paymentError}
+                tone={paymentError?.tone}
+                className="mb-4"
+              />
               <div className="space-y-3" role="radiogroup" aria-label="Payment method">
                 {paymentMethods.map((method) => {
                   const selected = paymentMethod === method.value;
@@ -636,7 +1194,10 @@ export default function CheckoutPage() {
                       aria-checked={selected}
                       aria-disabled={disabled}
                       disabled={disabled}
-                      onClick={() => setPaymentMethod(method.value)}
+                      onClick={() => {
+                        setPaymentMethod(method.value);
+                        setPaymentError(null);
+                      }}
                       className={`flex w-full items-center gap-4 rounded-xl border-2 p-4 text-left transition ${
                         selected
                           ? "border-[#FFC928] bg-[#FFFBEA] shadow-sm ring-1 ring-[#FFC928]/40"
@@ -718,11 +1279,7 @@ export default function CheckoutPage() {
               variant="primary"
               size="lg"
               loading={submitting}
-              disabled={
-                submitting ||
-                (paymentMethod === "cod" && !codEnabled) ||
-                (paymentMethod === "bkash" && !bkashEnabled)
-              }
+              disabled={submitting || savingAddress}
               onClick={handleSubmit}
               className="w-full"
             >

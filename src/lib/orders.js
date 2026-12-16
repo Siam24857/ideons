@@ -239,6 +239,16 @@ function buildAddressSnapshot(address, user) {
   };
 }
 
+const SAVED_ADDRESS_REQUIRED_FIELDS = [
+  "fullName",
+  "phone",
+  "division",
+  "district",
+  "city",
+  "streetAddress",
+  "houseInfo",
+];
+
 async function resolveShippingAddress(user, { addressId, address }) {
   if (addressId) {
     const { addresses } = await collections();
@@ -247,6 +257,15 @@ async function resolveShippingAddress(user, { addressId, address }) {
       userId: String(user.id || user._id),
     });
     if (!saved) throw badRequest("Selected delivery address was not found.");
+    const missingFields = SAVED_ADDRESS_REQUIRED_FIELDS.filter(
+      (field) => !String(saved[field] || "").trim()
+    );
+    if (missingFields.length) {
+      throw badRequest(
+        "Selected delivery address is incomplete. Please add a complete delivery address before placing your order.",
+        { addressId: "Please save a complete delivery address." }
+      );
+    }
     return { snapshot: buildAddressSnapshot(saved, user), source: "saved" };
   }
   if (address) {
