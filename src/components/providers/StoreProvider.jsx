@@ -2,9 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { api, errorMessage } from "@/lib/api-client";
+import { rememberReturnPath } from "@/lib/auth-redirect";
 
 /**
  * Store-wide client state: cart & wishlist counters plus the actions used by
@@ -20,6 +21,7 @@ const StoreContext = createContext(null);
 export function StoreProvider({ children }) {
   const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
+  const pathname = usePathname();
   const user = session?.user || null;
   const [cartCount, setCartCount] = useState(0);
   const [wishlistIds, setWishlistIds] = useState([]);
@@ -38,6 +40,12 @@ export function StoreProvider({ children }) {
       setWishlistIds((result.data?.wishlist?.items || []).map((i) => i.productId));
     }
   }, [user]);
+
+  useEffect(() => {
+    // Remember the last storefront page so the sign-in / sign-up screens can
+    // send the visitor back after authentication, including after a refresh.
+    rememberReturnPath(pathname, window.location.search);
+  }, [pathname]);
 
   useEffect(() => {
     if (!user) return undefined;

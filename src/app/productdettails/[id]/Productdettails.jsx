@@ -491,7 +491,10 @@ export default function ProductDetails({ productDetails }) {
                     product._id
                   )}&quantity=${quantity}`;
                   if (!userdata) {
-                    router.push(`/signin?callbackURL=${encodeURIComponent(checkoutPath)}`);
+                    // Return to this product page after authentication; the
+                    // Buy Now flow itself is unchanged for signed-in users.
+                    const returnTo = `${window.location.pathname}${window.location.search}`;
+                    router.push(`/signin?callbackURL=${encodeURIComponent(returnTo)}`);
                     return;
                   }
                   router.push(checkoutPath);

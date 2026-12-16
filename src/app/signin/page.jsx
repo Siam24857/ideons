@@ -4,7 +4,12 @@ import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
- 
+import {
+  DEFAULT_RETURN_PATH,
+  clearRememberedReturnPath,
+  resolveReturnPath,
+} from "@/lib/auth-redirect";
+
 
 export default function SignInPage() {
   const router = useRouter();
@@ -24,18 +29,8 @@ export default function SignInPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const requestedReturnTo = new URLSearchParams(window.location.search).get("callbackURL");
-    let returnTo = "/";
-    if (requestedReturnTo?.startsWith("/") && !requestedReturnTo.startsWith("//")) {
-      try {
-        const target = new URL(requestedReturnTo, window.location.origin);
-        if (target.origin === window.location.origin && target.pathname !== "/signin") {
-          returnTo = `${target.pathname}${target.search}${target.hash}`;
-        }
-      } catch {
-        // Keep the safe homepage fallback for malformed return paths.
-      }
-    }
+
+    const returnTo = resolveReturnPath(window.location.search, DEFAULT_RETURN_PATH);
 
     const { data, error } = await authClient.signIn.email({
       email: formData.email,
@@ -48,7 +43,11 @@ export default function SignInPage() {
       alert(error.message || "Sign in failed. Please check your credentials.");
       return;
     }
-    router.push(returnTo);
+
+    clearRememberedReturnPath();
+    // The Better Auth client already redirects to `callbackURL`; router.push
+    // covers the case where it does not.
+    if (!data?.redirect) router.push(returnTo);
   };
 
   return (
@@ -119,6 +118,14 @@ export default function SignInPage() {
           Don&apos;t have an account?{" "}
           <Link
             href="/signup"
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              const returnTo = resolveReturnPath(window.location.search, DEFAULT_RETURN_PATH);
+              if (returnTo !== DEFAULT_RETURN_PATH) {
+                event.preventDefault();
+                router.push(`/signup?callbackURL=${encodeURIComponent(returnTo)}`);
+              }
+            }}
             className="font-semibold text-purple-400 hover:text-purple-300"
           >
             Sign Up

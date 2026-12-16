@@ -2,11 +2,18 @@
 
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+  DEFAULT_RETURN_PATH,
+  DEFAULT_SIGNUP_RETURN_PATH,
+  clearRememberedReturnPath,
+  resolveReturnPath,
+} from "@/lib/auth-redirect";
  
 
 export default function SignUpPage() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -31,18 +38,21 @@ export default function SignUpPage() {
       return;
     }
 
+    const returnTo = resolveReturnPath(window.location.search, DEFAULT_SIGNUP_RETURN_PATH);
+
     const { data, error } = await authClient.signUp.email({
       name: formData.name,
       email: formData.email,
       password: formData.password,
-      callbackURL: "/signin",
+      callbackURL: returnTo,
     });
 
     if (error) {
       alert(error.message || "Sign up failed. Please try again.");
       return;
     }
-    window.location.href = "/signin";
+    clearRememberedReturnPath();
+    window.location.href = returnTo;
   };
 
   return (
@@ -155,6 +165,14 @@ export default function SignUpPage() {
           Already have an account?{" "}
           <Link
             href="/signin"
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              const returnTo = resolveReturnPath(window.location.search, DEFAULT_RETURN_PATH);
+              if (returnTo !== DEFAULT_RETURN_PATH) {
+                event.preventDefault();
+                router.push(`/signin?callbackURL=${encodeURIComponent(returnTo)}`);
+              }
+            }}
             className="font-semibold text-purple-400 hover:text-purple-300"
           >
             Sign In
