@@ -5,8 +5,7 @@ import { allProducts } from '@/lib/Action/productget';
 export const dynamic = "force-dynamic";
 
 const BrowserData = async() => {
-  const produtdata = await allProducts()
-  console.log(produtdata)
+  const produtdata = await allProducts();
   return (
     <div>
       <ProductBrowse products={produtdata}></ProductBrowse>

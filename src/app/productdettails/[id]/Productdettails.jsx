@@ -15,6 +15,7 @@ import {
   FiShield,
   FiUser,
 } from "react-icons/fi";
+import { PackageX } from "lucide-react";
 import WhatsAppOrderButton from "@/components/products/WhatsAppOrderButton";
 import WhatsAppMobilePopup from "@/components/products/WhatsAppMobilePopup";
 
@@ -57,7 +58,7 @@ export default function ProductDetails({ productDetails }) {
   const totalReviews = allReviews.length;
   const avgRating = totalReviews
     ? (allReviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / totalReviews).toFixed(1)
-    : (product.rating || 0);
+    : (product?.rating || 0);
 
   // Filter + sort
   const filteredReviews = allReviews

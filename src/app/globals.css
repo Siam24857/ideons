@@ -358,16 +358,21 @@ input, select, textarea {
 @keyframes whatsapp-popup-slide-up {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(0.98);
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .animate-whatsapp-popup {
-  animation: whatsapp-popup-slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: whatsapp-popup-slide-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Keep bottom page content reachable above the floating WhatsApp card. */
+body.whatsapp-popup-open {
+  padding-bottom: calc(13rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {

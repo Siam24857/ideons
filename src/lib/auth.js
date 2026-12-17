@@ -16,6 +16,66 @@ import { USER_ROLES } from "@/lib/constants";
 
 const globalAuth = Symbol.for("ideons.auth");
 
+function normalizeOrigin(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(String(value).trim());
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+function configuredTrustedOrigins() {
+  const candidates = [
+    process.env.BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : null,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+    "https://ideons.vercel.app",
+    "http://localhost:*",
+    "http://127.0.0.1:*",
+  ];
+  return [...new Set(candidates.map(normalizeOrigin).filter(Boolean))];
+}
+
+function resolveTrustedOrigins(request) {
+  const origins = configuredTrustedOrigins();
+  if (!request) return origins;
+
+  // The public origin of this request is always safe to trust: a browser
+  // cross-site request carries the attacker's origin, which will not match
+  // the request host. This keeps mobile/LAN, preview and custom-domain
+  // deployments working without weakening cross-site protection.
+  try {
+    const requestOrigin = new URL(request.url).origin;
+    if (requestOrigin.startsWith("http://") || requestOrigin.startsWith("https://")) {
+      origins.push(requestOrigin);
+    }
+  } catch {
+    // Ignore malformed request URLs.
+  }
+
+  const originHeader = request.headers?.get?.("origin");
+  const hostHeader =
+    request.headers?.get?.("x-forwarded-host") || request.headers?.get?.("host");
+  if (originHeader && hostHeader) {
+    try {
+      const parsedOrigin = new URL(originHeader);
+      const requestHost = hostHeader.split(",")[0].trim();
+      if (parsedOrigin.host === requestHost) origins.push(parsedOrigin.origin);
+    } catch {
+      // Ignore malformed Origin headers.
+    }
+  }
+
+  return [...new Set(origins)];
+}
+
 function buildAuth() {
   const client = getMongoClient();
   const db = process.env.MONGODB_DB || "Marcateplace2";
@@ -23,10 +83,7 @@ function buildAuth() {
   return betterAuth({
     baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_BETTER_AUTH_URL || "http://localhost:3000",
     secret: process.env.BETTER_AUTH_SECRET,
-    trustedOrigins: [
-      "http://localhost:3000",
-      "https://ideons.vercel.app",
-    ],
+    trustedOrigins: resolveTrustedOrigins,
     database: mongodbAdapter(client.db(db), { client }),
     emailAndPassword: {
       enabled: true,
@@ -59,7 +116,9 @@ function buildAuth() {
       },
     },
     advanced: {
-      useSecureCookies: process.env.NODE_ENV === "production",
+      // Let Better Auth decide the Secure flag from the configured base URL
+      // (https -> Secure, http -> not Secure). Forcing it in production broke
+      // sign-in on mobile/LAN when the app is served over plain HTTP.
       cookies: {
         session_token: {
           attributes: {
