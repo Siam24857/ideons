@@ -140,7 +140,7 @@ export default function WhatsAppMobilePopup({
             id="whatsapp-popup-description"
             className="mt-3 text-[13px] leading-relaxed text-[#123B69]/80"
           >
-            
+           আমরা আপনাকে সাহায্য করতে প্রস্তুত!
           </p>
 
           <a
