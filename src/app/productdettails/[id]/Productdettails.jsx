@@ -15,6 +15,8 @@ import {
   FiShield,
   FiUser,
 } from "react-icons/fi";
+import WhatsAppOrderButton from "@/components/products/WhatsAppOrderButton";
+import WhatsAppMobilePopup from "@/components/products/WhatsAppMobilePopup";
 
 export default function ProductDetails({ productDetails }) {
   const product = productDetails?.product ?? productDetails;
@@ -41,6 +43,9 @@ export default function ProductDetails({ productDetails }) {
   const images = Array.isArray(product?.images) && product.images.length > 0
     ? product.images
     : (product?.image ? [product.image] : []);
+
+  const effectivePrice =
+    product?.effectivePrice ?? product?.salePrice ?? product?.price;
 
   const allReviews = Array.isArray(product?.reviews) ? product.reviews : [];
 
@@ -471,7 +476,7 @@ export default function ProductDetails({ productDetails }) {
             </div>
 
             {/* Buttons */}
-            <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row gap-3">
+            <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap gap-3">
               <button
                 onClick={handleAddToCart}
                 disabled={adding || isPending || product.stock <= 0}
@@ -507,6 +512,15 @@ export default function ProductDetails({ productDetails }) {
                   Buy Now
                 </div>
               </button>
+
+              <WhatsAppOrderButton
+                productTitle={product.title}
+                price={effectivePrice}
+                symbol={product.currencySymbol || "৳"}
+                productUrl={`/productdettails/${encodeURIComponent(product._id)}`}
+                size="md"
+                className="sm:flex-1 sm:min-w-[170px]"
+              />
             </div>
 
             {/* Seller */}
@@ -751,6 +765,12 @@ export default function ProductDetails({ productDetails }) {
         </div>
       </section>
     </main>
+    <WhatsAppMobilePopup
+      productTitle={product.title}
+      price={effectivePrice}
+      symbol={product.currencySymbol || "৳"}
+      productUrl={`/productdettails/${encodeURIComponent(product._id)}`}
+    />
     </>
   );
 }

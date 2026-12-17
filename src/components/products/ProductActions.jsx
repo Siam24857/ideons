@@ -7,8 +7,10 @@ import { ShoppingCart, CreditCard, Truck, ShieldCheck, Headphones } from "lucide
 import { Button, LinkButton } from "@/components/ui/Buttons";
 import { Badge } from "@/components/ui/Badge";
 import toast from "react-hot-toast";
+import WhatsAppOrderButton from "@/components/products/WhatsAppOrderButton";
+import WhatsAppMobilePopup from "@/components/products/WhatsAppMobilePopup";
 
-export function ProductActions({ product, symbol, effectivePrice }) {
+export function ProductActions({ product, symbol, effectivePrice, productUrl }) {
   const { addToCart, busy, authLoading } = useStore();
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
@@ -51,6 +53,11 @@ export function ProductActions({ product, symbol, effectivePrice }) {
   const discountPercent = hasDiscount
     ? Math.round(((Number(product.oldPrice) - effectivePrice) / Number(product.oldPrice)) * 100)
     : 0;
+  const resolvedProductUrl =
+    productUrl ||
+    (product.slug || product._id
+      ? `/products/${encodeURIComponent(product.slug || product._id)}`
+      : "");
 
   return (
     <div className="space-y-4 pt-6 border-t border-navy-100">
@@ -77,7 +84,7 @@ export function ProductActions({ product, symbol, effectivePrice }) {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
         <Button
           variant="primary"
           size="lg"
@@ -99,6 +106,12 @@ export function ProductActions({ product, symbol, effectivePrice }) {
           <CreditCard className="h-4 w-4" />
           Buy Now
         </Button>
+        <WhatsAppOrderButton
+          productTitle={product.title}
+          price={effectivePrice}
+          symbol={symbol || "৳"}
+          productUrl={resolvedProductUrl}
+        />
       </div>
 
       {hasDiscount && (
@@ -121,6 +134,13 @@ export function ProductActions({ product, symbol, effectivePrice }) {
           <span>Order support</span>
         </div>
       </div>
+
+      <WhatsAppMobilePopup
+        productTitle={product.title}
+        price={effectivePrice}
+        symbol={symbol || "৳"}
+        productUrl={resolvedProductUrl}
+      />
     </div>
   );
 }

@@ -185,6 +185,7 @@ export default async function ProductDetailsPage({ params }) {
               product={product}
               symbol={symbol}
               effectivePrice={effectivePrice}
+              productUrl={`/products/${encodeURIComponent(slugOrId)}`}
             />
           </div>
         </div>
